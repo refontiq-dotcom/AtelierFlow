@@ -5,6 +5,7 @@ import com.atelierflow.domain.UiMode;
 import com.atelierflow.dto.AuthDtos.AuthResponse;
 import com.atelierflow.dto.AuthDtos.RegisterRequest;
 import com.atelierflow.dto.OperationDtos.*;
+import com.atelierflow.dto.AtelierDtos.AppointmentRequest;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -108,4 +109,74 @@ class Phase2OperationsTest {
                 .andExpect(jsonPath("$.totalPaid").value(25000))
                 .andExpect(jsonPath("$.remainingBalance").value(15000));
     }
+    @Test
+    void linkedMeasurementsAndAppointmentsMustBelongToTheirCustomer() throws Exception {
+        RegisterRequest reg = new RegisterRequest(
+                "Atelier Associations", "Abidjan", "Cocody", "Awa Associations",
+                "+22505000019", null, "secret123", UiMode.SIMPLE
+        );
+        MvcResult regRes = mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(reg)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String token = objectMapper.readValue(regRes.getResponse().getContentAsString(), AuthResponse.class).accessToken();
+
+        CustomerRequest customerARequest = new CustomerRequest(null, "Cliente A", "+22501000019", "Cocody", null, null);
+        MvcResult customerAResult = mockMvc.perform(post("/api/v1/customers")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(customerARequest)))
+                .andExpect(status().isCreated()).andReturn();
+        CustomerResponse customerA = objectMapper.readValue(customerAResult.getResponse().getContentAsString(), CustomerResponse.class);
+
+        CustomerRequest customerBRequest = new CustomerRequest(null, "Cliente B", "+22501000020", "Yopougon", null, null);
+        MvcResult customerBResult = mockMvc.perform(post("/api/v1/customers")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(customerBRequest)))
+                .andExpect(status().isCreated()).andReturn();
+        CustomerResponse customerB = objectMapper.readValue(customerBResult.getResponse().getContentAsString(), CustomerResponse.class);
+
+        MeasurementProfileRequest profileRequest = new MeasurementProfileRequest(
+                null, "ROBE", "Profil privé cliente A", LocalDate.now(), null, null,
+                List.of(new MeasurementItemDto("Tour de taille", new BigDecimal("80"), "cm"))
+        );
+        MvcResult profileResult = mockMvc.perform(post("/api/v1/customers/" + customerA.id() + "/measurements")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(profileRequest)))
+                .andExpect(status().isCreated()).andReturn();
+        MeasurementProfileResponse profileA = objectMapper.readValue(profileResult.getResponse().getContentAsString(), MeasurementProfileResponse.class);
+
+        CreateOrderRequest mismatchedOrder = new CreateOrderRequest(
+                null, customerB.id(), 25000L, null, null, null, null, null, null,
+                List.of(new OrderItemRequest(null, profileA.id(), "Robe", 1, 25000L, null))
+        );
+        mockMvc.perform(post("/api/v1/orders")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(mismatchedOrder)))
+                .andExpect(status().isBadRequest());
+
+        CreateOrderRequest customerAOrder = new CreateOrderRequest(
+                null, customerA.id(), 25000L, null, null, null, null, null, null, List.of()
+        );
+        MvcResult orderResult = mockMvc.perform(post("/api/v1/orders")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(customerAOrder)))
+                .andExpect(status().isCreated()).andReturn();
+        OrderResponse orderA = objectMapper.readValue(orderResult.getResponse().getContentAsString(), OrderResponse.class);
+
+        AppointmentRequest mismatchedAppointment = new AppointmentRequest(
+                customerB.id(), orderA.id(), "Essayage cliente B", java.time.Instant.now().plusSeconds(3600), null
+        );
+        mockMvc.perform(post("/api/v1/appointments")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(mismatchedAppointment)))
+                .andExpect(status().isBadRequest());
+    }
+
 }
