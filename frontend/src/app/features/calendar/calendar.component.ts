@@ -1,6 +1,6 @@
 import { Component, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { OperationsService } from '../../core/services/operations.service';
 import { Customer, Appointment, Order } from '../../core/models/operations.models';
@@ -222,11 +222,22 @@ export class CalendarComponent implements OnInit {
 
   constructor(
     private readonly ops: OperationsService,
+    private readonly route: ActivatedRoute,
     public readonly sync: SyncEngineService,
     private readonly offlineDb: OfflineDbService
   ) {}
 
   ngOnInit(): void {
+    const customerId = this.route.snapshot.queryParamMap.get('customerId');
+    const orderId = this.route.snapshot.queryParamMap.get('orderId');
+    if (customerId) {
+      this.customerId = customerId;
+      this.showForm.set(true);
+    }
+    if (orderId) {
+      this.orderId = orderId;
+      this.title = 'Essayage';
+    }
     void this.loadData();
   }
 
