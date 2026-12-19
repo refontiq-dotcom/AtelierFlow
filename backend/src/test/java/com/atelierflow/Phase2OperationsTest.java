@@ -179,4 +179,53 @@ class Phase2OperationsTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void paymentsCannotExceedAgreedOrderPrice() throws Exception {
+        RegisterRequest reg = new RegisterRequest(
+                "Atelier Paiements", "Abidjan", "Cocody", "Awa Paiements",
+                "+22505000029", null, "secret123", UiMode.SIMPLE
+        );
+        MvcResult regRes = mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(reg)))
+                .andExpect(status().isCreated()).andReturn();
+        String token = objectMapper.readValue(regRes.getResponse().getContentAsString(), AuthResponse.class).accessToken();
+
+        CustomerRequest customerRequest = new CustomerRequest(null, "Cliente Paiement", "+22501000029", "Cocody", null, null);
+        MvcResult customerRes = mockMvc.perform(post("/api/v1/customers")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(customerRequest)))
+                .andExpect(status().isCreated()).andReturn();
+        CustomerResponse customer = objectMapper.readValue(customerRes.getResponse().getContentAsString(), CustomerResponse.class);
+
+        CreateOrderRequest excessiveDeposit = new CreateOrderRequest(
+                null, customer.id(), 10000L, 12000L, PaymentMethod.CASH,
+                null, null, null, null, List.of()
+        );
+        mockMvc.perform(post("/api/v1/orders")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(excessiveDeposit)))
+                .andExpect(status().isBadRequest());
+
+        CreateOrderRequest orderRequest = new CreateOrderRequest(
+                null, customer.id(), 10000L, 5000L, PaymentMethod.CASH,
+                null, null, null, null, List.of()
+        );
+        MvcResult orderRes = mockMvc.perform(post("/api/v1/orders")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(orderRequest)))
+                .andExpect(status().isCreated()).andReturn();
+        OrderResponse order = objectMapper.readValue(orderRes.getResponse().getContentAsString(), OrderResponse.class);
+
+        PaymentRequest excessivePayment = new PaymentRequest(null, 5001L, PaymentMethod.CASH, null, null);
+        mockMvc.perform(post("/api/v1/orders/" + order.id() + "/payments")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(excessivePayment)))
+                .andExpect(status().isBadRequest());
+    }
+
 }
