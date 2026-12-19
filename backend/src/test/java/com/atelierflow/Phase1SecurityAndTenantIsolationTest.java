@@ -83,6 +83,45 @@ class Phase1SecurityAndTenantIsolationTest {
                 .andExpect(jsonPath("$", hasSize(0)));
     }
 
+
+    @Test
+    void anotherWorkshopCannotReuseExistingClothingModelId() throws Exception {
+        AuthResponse atelierA = registerWorkshop("Atelier Modèle A", "Awa Modèle A", "+22507000111");
+        AuthResponse atelierB = registerWorkshop("Atelier Modèle B", "Awa Modèle B", "+22507000112");
+
+        java.util.UUID modelId = java.util.UUID.randomUUID();
+        var modelA = new com.atelierflow.dto.OperationDtos.ClothingModelRequest(
+                modelId, "Robe atelier A", "ROBE", null, "Coton", null, 25000L, 4, null
+        );
+
+        mockMvc.perform(post("/api/v1/models")
+                        .header("Authorization", "Bearer " + atelierA.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(modelA)))
+                .andExpect(status().isCreated());
+
+        var attemptedReuse = new com.atelierflow.dto.OperationDtos.ClothingModelRequest(
+                modelId, "Modèle injecté atelier B", "COSTUME", null, "Lin", null, 50000L, 8, null
+        );
+
+        mockMvc.perform(post("/api/v1/models")
+                        .header("Authorization", "Bearer " + atelierB.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(attemptedReuse)))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(get("/api/v1/models")
+                        .header("Authorization", "Bearer " + atelierA.accessToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].name").value("Robe atelier A"));
+
+        mockMvc.perform(get("/api/v1/models")
+                        .header("Authorization", "Bearer " + atelierB.accessToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+
     @Test
     void multiTenantIsolationAndRbacAreEnforced() throws Exception {
         AuthResponse atelierA = registerWorkshop("Atelier A", "Kouassi A", "+22507000001");
