@@ -33,6 +33,7 @@ import { PhotoUploadService } from '../../core/services/photo-upload.service';
       @if (showForm()) {
         <form class="af-card form-card" (ngSubmit)="createCustomer()">
           <h2>Ajouter un client</h2>
+          <p class="form-hint">Le nom et le téléphone suffisent pour commencer. L’adresse, les observations et la photo pourront être ajoutées plus tard.</p>
           @if (error()) { <div class="af-alert-error">{{ error() }}</div> }
           <div class="grid-2">
             <div class="af-field">
@@ -121,6 +122,7 @@ import { PhotoUploadService } from '../../core/services/photo-upload.service';
     .cust-sub { color: var(--af-text-muted); font-size: 0.9rem; }
     .cust-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; a { flex: 1; } }
     .empty { text-align: center; color: var(--af-text-muted); padding: 2rem; }
+    .form-hint { margin:0 0 1rem; color:var(--af-text-muted); font-size:.9rem; }
     .next-step-card h2 { margin:0 0 .35rem; color:var(--af-primary); }
     .next-step-card p { margin:.25rem 0 1rem; color:var(--af-text-muted); }
     .next-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; }
