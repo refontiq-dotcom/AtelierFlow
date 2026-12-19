@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { SyncEngineService } from '../../core/services/sync-engine.service';
 import { OperationsService } from '../../core/services/operations.service';
+import { OfflineDbService } from '../../core/services/offline-db.service';
 import { Customer, Order } from '../../core/models/operations.models';
 import { UiMode } from '../../core/models/auth.models';
 
@@ -237,23 +238,46 @@ export class HomeComponent implements OnInit {
   constructor(
     private readonly auth: AuthService,
     readonly sync: SyncEngineService,
-    private readonly ops: OperationsService
+    private readonly ops: OperationsService,
+    private readonly offlineDb: OfflineDbService
   ) {
     this.user = this.auth.user;
     this.uiMode = this.auth.uiMode;
   }
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
+    try {
+      const [cachedCustomers, cachedOrders] = await Promise.all([
+        this.offlineDb.db.customers.toArray(),
+        this.offlineDb.db.orders.toArray()
+      ]);
+      this.customers.set(cachedCustomers);
+      this.orders.set(cachedOrders);
+    } catch {
+      // Le chargement serveur ci-dessous reste disponible si IndexedDB est inaccessible.
+    }
+
+    let remaining = 2;
+    const finishRequest = () => {
+      remaining -= 1;
+      if (remaining === 0) this.loading.set(false);
+    };
+
     this.ops.searchCustomers().subscribe({
-      next: (customers) => this.customers.set(customers),
-      error: () => this.customers.set([])
+      next: (customers) => {
+        this.customers.set(customers);
+        void this.offlineDb.db.customers.bulkPut(customers).catch(() => {});
+        finishRequest();
+      },
+      error: () => finishRequest()
     });
     this.ops.listOrders().subscribe({
       next: (orders) => {
         this.orders.set(orders);
-        this.loading.set(false);
+        void this.offlineDb.db.orders.bulkPut(orders).catch(() => {});
+        finishRequest();
       },
-      error: () => this.loading.set(false)
+      error: () => finishRequest()
     });
   }
 
