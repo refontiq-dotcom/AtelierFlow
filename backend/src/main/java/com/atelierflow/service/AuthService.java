@@ -102,7 +102,7 @@ public class AuthService {
     @Transactional
     public AuthResponse refresh(RefreshRequest req) {
         String hash = jwtService.hashToken(req.refreshToken());
-        RefreshToken stored = refreshTokenRepository.findByTokenHashAndRevokedFalse(hash)
+        RefreshToken stored = refreshTokenRepository.findActiveTokenForUpdate(hash)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token invalide"));
 
         if (stored.getExpiresAt().isBefore(Instant.now())) {
