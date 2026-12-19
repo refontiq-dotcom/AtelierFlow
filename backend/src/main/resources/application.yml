@@ -1,6 +1,10 @@
 spring:
   application:
     name: atelierflow-backend
+  servlet:
+    multipart:
+      max-file-size: 8MB
+      max-request-size: 9MB
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/atelierflow}
     username: ${SPRING_DATASOURCE_USERNAME}
