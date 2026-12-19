@@ -294,4 +294,94 @@ class Phase1SecurityAndTenantIsolationTest {
                         .content(objectMapper.writeValueAsString(createTailor)))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void anotherWorkshopCannotReuseExistingAppointmentIdDuringOfflineSync() throws Exception {
+        AuthResponse atelierA = registerWorkshop("Atelier Rendez-vous A", "Awa Rendez-vous A", "+22507000141");
+        AuthResponse atelierB = registerWorkshop("Atelier Rendez-vous B", "Awa Rendez-vous B", "+22507000142");
+
+        var customerRequestA = new com.atelierflow.dto.OperationDtos.CustomerRequest(
+                null, "Cliente rendez-vous A", "+22501000141", "Cocody", null, null
+        );
+        MvcResult customerResultA = mockMvc.perform(post("/api/v1/customers")
+                        .header("Authorization", "Bearer " + atelierA.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(customerRequestA)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        java.util.UUID customerIdA = java.util.UUID.fromString(
+                objectMapper.readTree(customerResultA.getResponse().getContentAsString()).get("id").asText());
+
+        var customerRequestB = new com.atelierflow.dto.OperationDtos.CustomerRequest(
+                null, "Cliente rendez-vous B", "+22501000142", "Yopougon", null, null
+        );
+        MvcResult customerResultB = mockMvc.perform(post("/api/v1/customers")
+                        .header("Authorization", "Bearer " + atelierB.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(customerRequestB)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        java.util.UUID customerIdB = java.util.UUID.fromString(
+                objectMapper.readTree(customerResultB.getResponse().getContentAsString()).get("id").asText());
+
+        java.util.UUID appointmentId = java.util.UUID.randomUUID();
+        java.util.UUID operationIdA = java.util.UUID.randomUUID();
+        var payloadA = java.util.Map.of(
+                "customerId", customerIdA,
+                "orderId", (Object) null,
+                "title", "Essayage atelier A",
+                "scheduledAt", "2026-12-20T10:00:00Z",
+                "notes", "Rendez-vous privé A"
+        );
+        var operationA = java.util.Map.of(
+                "operationId", operationIdA,
+                "entityType", "APPOINTMENT",
+                "entityId", appointmentId,
+                "action", "CREATE",
+                "clientTimestamp", "2026-12-19T12:00:00Z",
+                "payload", payloadA
+        );
+
+        mockMvc.perform(post("/api/v1/sync/push")
+                        .header("Authorization", "Bearer " + atelierA.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(java.util.List.of(operationA))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].status").value("APPLIED"));
+
+        java.util.UUID operationIdB = java.util.UUID.randomUUID();
+        var payloadB = java.util.Map.of(
+                "customerId", customerIdB,
+                "title", "Rendez-vous injecté atelier B",
+                "scheduledAt", "2026-12-21T10:00:00Z",
+                "notes", "Ne doit pas être enregistré"
+        );
+        var operationB = java.util.Map.of(
+                "operationId", operationIdB,
+                "entityType", "APPOINTMENT",
+                "entityId", appointmentId,
+                "action", "CREATE",
+                "clientTimestamp", "2026-12-19T12:01:00Z",
+                "payload", payloadB
+        );
+
+        mockMvc.perform(post("/api/v1/sync/push")
+                        .header("Authorization", "Bearer " + atelierB.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(java.util.List.of(operationB))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].status").value("ERROR"));
+
+        mockMvc.perform(get("/api/v1/appointments")
+                        .header("Authorization", "Bearer " + atelierA.accessToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].title").value("Essayage atelier A"));
+
+        mockMvc.perform(get("/api/v1/appointments")
+                        .header("Authorization", "Bearer " + atelierB.accessToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+
 }
