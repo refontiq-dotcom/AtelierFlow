@@ -11,6 +11,8 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -49,6 +51,14 @@ public class AttachmentService {
         if (!ALLOWED_CONTENT_TYPES.contains(contentType)) {
             throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE,
                     "Seules les images JPEG, PNG, WEBP ou HEIC sont acceptées");
+        }
+        try {
+            if (!hasValidImageSignature(file, contentType)) {
+                throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                        "Le contenu du fichier ne correspond pas au format d'image annoncé");
+            }
+        } catch (IOException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Impossible de lire le fichier envoyé", e);
         }
 
         UUID workshopId = TenantContext.requireWorkshopId();
@@ -111,6 +121,27 @@ public class AttachmentService {
                         "sizeBytes", a.getSizeBytes()
                 ))
                 .toList();
+    }
+
+    private boolean hasValidImageSignature(MultipartFile file, String contentType) throws IOException {
+        try (InputStream input = file.getInputStream()) {
+            byte[] header = input.readNBytes(12);
+            return switch (contentType) {
+                case "image/jpeg" -> header.length >= 3
+                        && (header[0] & 0xFF) == 0xFF && (header[1] & 0xFF) == 0xD8 && (header[2] & 0xFF) == 0xFF;
+                case "image/png" -> header.length >= 8
+                        && (header[0] & 0xFF) == 0x89 && header[1] == 'P' && header[2] == 'N' && header[3] == 'G'
+                        && header[4] == 0x0D && header[5] == 0x0A && header[6] == 0x1A && header[7] == 0x0A;
+                case "image/webp" -> header.length >= 12
+                        && new String(header, 0, 4, StandardCharsets.US_ASCII).equals("RIFF")
+                        && new String(header, 8, 4, StandardCharsets.US_ASCII).equals("WEBP");
+                case "image/heic" -> header.length >= 12
+                        && new String(header, 4, 4, StandardCharsets.US_ASCII).equals("ftyp")
+                        && Set.of("heic", "heix", "hevc", "hevx", "mif1", "msf1")
+                        .contains(new String(header, 8, 4, StandardCharsets.US_ASCII));
+                default -> false;
+            };
+        }
     }
 
     /** Récupère le fichier stocké pour le servir au client (lecture statique). */
