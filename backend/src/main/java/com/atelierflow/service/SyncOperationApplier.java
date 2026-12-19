@@ -5,7 +5,7 @@ import com.atelierflow.dto.AtelierDtos.AppointmentRequest;
 import com.atelierflow.dto.AtelierDtos.UpdateAppointmentStatusRequest;
 import com.atelierflow.dto.OperationDtos.*;
 import com.atelierflow.repository.SyncOperationRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
