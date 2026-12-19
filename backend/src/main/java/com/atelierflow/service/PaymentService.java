@@ -47,6 +47,10 @@ public class PaymentService {
         Order order = orderRepository.findByIdAndWorkshopIdAndDeletedAtIsNull(orderId, workshopId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commande introuvable"));
 
+        if (req.id() != null && paymentRepository.existsById(req.id())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Identifiant de paiement déjà utilisé");
+        }
+
         Payment payment = new Payment();
         payment.setId(req.id());
         payment.setWorkshopId(workshopId);
