@@ -86,6 +86,7 @@ public class AttachmentService {
             Files.createDirectories(workshopDirectory);
             file.transferTo(target);
         } catch (IOException e) {
+            try { Files.deleteIfExists(target); } catch (IOException cleanupError) { e.addSuppressed(cleanupError); }
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Échec de l'enregistrement du fichier", e);
         }
 
