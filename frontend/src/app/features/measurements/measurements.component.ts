@@ -191,6 +191,7 @@ export class MeasurementsComponent implements OnInit {
   }
 
   onCustomerChange(id: string): void {
+    if (this.savedCustomerId() && id !== this.savedCustomerId()) this.savedCustomerId.set(null);
     this.selectedCustomerId.set(id);
     if (id) {
       this.ops.listMeasurements(id).subscribe((list) => this.profiles.set(list));
