@@ -9,6 +9,8 @@ import com.atelierflow.dto.AtelierDtos.UpdateTaskRequest;
 import com.atelierflow.repository.ProductionTaskRepository;
 import com.atelierflow.repository.UserRepository;
 import com.atelierflow.security.TenantContext;
+import com.atelierflow.security.AtelierUserDetails;
+import org.springframework.security.access.AccessDeniedException;
 import jakarta.persistence.EntityManager;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -72,6 +74,15 @@ public class ProductionService {
         UUID workshopId = TenantContext.requireWorkshopId();
         ProductionTask task = taskRepository.findByIdAndWorkshopId(taskId, workshopId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Tâche introuvable"));
+        AtelierUserDetails currentUser = TenantContext.requireCurrentUser();
+        if (currentUser.getRole() == com.atelierflow.domain.RoleCode.TAILOR) {
+            if (task.getAssignedToUser() == null || !task.getAssignedToUser().getId().equals(currentUser.getUserId())) {
+                throw new AccessDeniedException("Une couturière ne peut modifier que ses propres tâches attribuées");
+            }
+            if (req.assignedToUserId() != null) {
+                throw new AccessDeniedException("Une couturière ne peut pas réattribuer une tâche");
+            }
+        }
 
         if (req.status() != null) task.setStatus(req.status());
         if (req.comments() != null) task.setComments(req.comments());
