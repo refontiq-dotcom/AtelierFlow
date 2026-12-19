@@ -253,15 +253,19 @@ export class CalendarComponent implements OnInit {
       this.customers.set(customers);
       this.orders.set(localOrders);
 
-      // Si le cache clients est vide, on récupère depuis l'API et on remplit IndexedDB
-      if (customers.length === 0) {
-        this.ops.searchCustomers().subscribe({
-          next: (list) => {
-            this.customers.set(list);
-            void this.offlineDb.db.customers.bulkPut(list);
-          }
-        });
-      }
+      // Actualise les clients et commandes depuis le serveur ; le cache reste disponible hors ligne.
+      this.ops.searchCustomers().subscribe({
+        next: (list) => {
+          this.customers.set(list);
+          void this.offlineDb.db.customers.bulkPut(list);
+        }
+      });
+      this.ops.listOrders().subscribe({
+        next: (list) => {
+          this.orders.set(list);
+          void this.offlineDb.db.orders.bulkPut(list);
+        }
+      });
 
       if (localAppointments.length > 0) {
         this.appointments.set(localAppointments);
