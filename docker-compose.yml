@@ -32,7 +32,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD in your .env file}
       ATELIERFLOW_JWT_SECRET: ${ATELIERFLOW_JWT_SECRET:?Define ATELIERFLOW_JWT_SECRET in your .env file}
       ATELIERFLOW_UPLOAD_DIR: /app/uploads
-      ATELIERFLOW_CORS_ORIGINS: ${ATELIERFLOW_CORS_ORIGINS:-http://localhost:4200,capacitor://localhost,http://localhost}
+      ATELIERFLOW_CORS_ORIGINS: ${ATELIERFLOW_CORS_ORIGINS:-http://localhost:4200,capacitor://localhost,https://localhost,http://localhost}
     ports:
       - "8080:8080"
     volumes:
