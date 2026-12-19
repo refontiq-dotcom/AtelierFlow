@@ -19,12 +19,12 @@ import { PhotoUploadService } from '../../core/services/photo-upload.service';
       <div class="page-header">
         <a routerLink="/" class="af-btn af-btn-outline">← Accueil</a>
         <h1>🧵 Commandes & Paiements</h1>
-        <button class="af-btn af-btn-primary" (click)="showForm.set(!showForm())">
+        <button class="af-btn af-btn-primary" (click)="showForm.set(!showForm()); createdOrder.set(false)">
           {{ showForm() ? 'Fermer' : '+ Nouvelle commande' }}
         </button>
       </div>
 
-      @if (createdOrder()) {
+      @if (createdOrder() && !showForm()) {
         <section class="af-card order-success">
           <h2>Commande enregistrée</h2>
           <p>La commande est ajoutée à votre atelier. Vous pouvez maintenant programmer un essayage ou suivre la confection.</p>
