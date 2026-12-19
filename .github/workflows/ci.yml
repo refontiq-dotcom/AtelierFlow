@@ -1,4 +1,4 @@
-name: AtelierFlow CI
+name: AtelierFlow CI - security and migration
 
 permissions:
   contents: write
