@@ -40,7 +40,7 @@ class AttachmentServiceTest {
         );
 
         AttachmentRepository repository = mock(AttachmentRepository.class);
-        when(repository.save(any(Attachment.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(repository.saveAndFlush(any(Attachment.class))).thenAnswer(invocation -> invocation.getArgument(0));
         AttachmentService service = new AttachmentService(repository, temporaryDirectory.toString());
         MockMultipartFile file = new MockMultipartFile(
                 "file", "photo.jpg", "image/jpeg", new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 0, 0, 0, 0, 0, 0, 0}
@@ -49,7 +49,7 @@ class AttachmentServiceTest {
         service.upload(file, "CUSTOMER", UUID.randomUUID(), "../../../../outside.png");
 
         var captor = org.mockito.ArgumentCaptor.forClass(Attachment.class);
-        verify(repository).save(captor.capture());
+        verify(repository).saveAndFlush(captor.capture());
         Path storedPath = Path.of(captor.getValue().getStoragePath()).toAbsolutePath().normalize();
         Path expectedWorkshopDirectory = temporaryDirectory.resolve(workshopId.toString()).toAbsolutePath().normalize();
 
@@ -71,7 +71,7 @@ class AttachmentServiceTest {
         AttachmentRepository repository = mock(AttachmentRepository.class);
         AttachmentService service = new AttachmentService(repository, temporaryDirectory.toString());
         MockMultipartFile file = new MockMultipartFile(
-                "file", "photo.jpg", "image/jpeg", new byte[]{1, 2, 3}
+                "file", "photo.jpg", "image/jpeg", new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 0, 0, 0, 0, 0, 0, 0}
         );
 
         assertThrows(ResponseStatusException.class,
