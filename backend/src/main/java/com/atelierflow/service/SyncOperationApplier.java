@@ -93,6 +93,8 @@ public class SyncOperationApplier {
                     customerService.create(req);
                 } else if ("UPDATE".equalsIgnoreCase(op.action())) {
                     customerService.update(op.entityId(), req);
+                } else {
+                    throw new IllegalArgumentException("Action CUSTOMER non supportée: " + op.action());
                 }
             }
             case "ORDER" -> {
@@ -102,6 +104,8 @@ public class SyncOperationApplier {
                 } else if ("UPDATE_STATUS".equalsIgnoreCase(op.action())) {
                     UpdateOrderStatusRequest req = objectMapper.treeToValue(op.payload(), UpdateOrderStatusRequest.class);
                     orderService.updateStatus(op.entityId(), req.status());
+                } else {
+                    throw new IllegalArgumentException("Action ORDER non supportée: " + op.action());
                 }
             }
             case "PAYMENT" -> {
@@ -109,6 +113,8 @@ public class SyncOperationApplier {
                     UUID orderId = UUID.fromString(op.payload().get("orderId").asText());
                     PaymentRequest req = objectMapper.treeToValue(op.payload(), PaymentRequest.class);
                     paymentService.recordPayment(orderId, req);
+                } else {
+                    throw new IllegalArgumentException("Action PAYMENT non supportée: " + op.action());
                 }
             }
             case "APPOINTMENT" -> {
@@ -119,6 +125,8 @@ public class SyncOperationApplier {
                 } else if ("UPDATE_STATUS".equalsIgnoreCase(op.action())) {
                     var req = objectMapper.treeToValue(op.payload(), UpdateAppointmentStatusRequest.class);
                     calendarService.updateStatus(op.entityId(), req.status());
+                } else {
+                    throw new IllegalArgumentException("Action APPOINTMENT non supportée: " + op.action());
                 }
             }
             case "MEASUREMENT" -> {
@@ -127,12 +135,16 @@ public class SyncOperationApplier {
                     UUID customerId = UUID.fromString(op.payload().get("customerId").asText());
                     var req = objectMapper.treeToValue(op.payload(), MeasurementProfileRequest.class);
                     measurementService.create(customerId, req);
+                } else {
+                    throw new IllegalArgumentException("Action MEASUREMENT non supportée: " + op.action());
                 }
             }
             case "MODEL" -> {
                 if ("CREATE".equalsIgnoreCase(op.action())) {
                     var req = objectMapper.treeToValue(op.payload(), ClothingModelRequest.class);
                     modelService.create(req);
+                } else {
+                    throw new IllegalArgumentException("Action MODEL non supportée: " + op.action());
                 }
             }
             default -> throw new IllegalArgumentException("Type d'entité non supporté: " + op.entityType());
