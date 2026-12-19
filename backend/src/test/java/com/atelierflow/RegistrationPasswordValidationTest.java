@@ -1,9 +1,10 @@
 package com.atelierflow;
 
-import com.atelierflow.dto.AuthDtos.RegisterRequest;
 import com.atelierflow.domain.UiMode;
+import com.atelierflow.dto.AuthDtos.RegisterRequest;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
+import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -13,16 +14,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RegistrationPasswordValidationTest {
 
+    private static ValidatorFactory validatorFactory;
     private static Validator validator;
 
     @BeforeAll
     static void setUp() {
-        validator = Validation.buildDefaultValidatorFactory().getValidator();
+        validatorFactory = Validation.buildDefaultValidatorFactory();
+        validator = validatorFactory.getValidator();
     }
 
     @AfterAll
     static void tearDown() {
-        Validation.buildDefaultValidatorFactory().close();
+        validatorFactory.close();
     }
 
     @Test
@@ -34,7 +37,7 @@ class RegistrationPasswordValidationTest {
 
     @Test
     void acceptsTwelveCharacterPassphrase() {
-        RegisterRequest request = requestWithPassword("monAtelier2026");
+        RegisterRequest request = requestWithPassword("atelier2026!");
         assertFalse(validator.validate(request).stream()
                 .anyMatch(error -> error.getPropertyPath().toString().equals("password")));
     }
