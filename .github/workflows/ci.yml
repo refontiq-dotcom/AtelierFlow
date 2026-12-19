@@ -1,8 +1,5 @@
 name: AtelierFlow CI - security and migration
 
-permissions:
-  contents: write
-
 on:
   push:
     branches: [ main, master ]
@@ -48,7 +45,6 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      # Le wrapper Gradle 9.8.2 + AGP 9.4.1 exigent un JDK 17 ou plus récent.
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -65,7 +61,6 @@ jobs:
           gradle-version: '9.8.2'
       - name: Build debug APK
         working-directory: frontend/android
-        # Le wrapper JAR n'est pas versionné dans le dépôt ; Gradle est installé explicitement ci-dessus.
         run: gradle assembleDebug --no-daemon -q
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -76,6 +71,8 @@ jobs:
   angular-upgrade:
     if: github.head_ref == 'fix/security-hardening'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -90,24 +87,24 @@ jobs:
         working-directory: frontend
         run: |
           set -euo pipefail
-          if grep -q '"@angular/core": "\^22' package.json; then
+          if grep -q '"@angular/core": "\\^22' package.json; then
             echo "Angular 22 already installed; no migration needed."
             exit 0
           fi
           npm ci
-          npx --yes --package=@angular/cli@20 ng update @angular/core@20 @angular/cli@20
-          npm run build
-          npx ng update @angular/core@21 @angular/cli@21
-          npm run build
-          npx ng update @angular/core@22 @angular/cli@22
-          npm run build
-          npm audit --audit-level=high || true
-      - name: Commit Angular migration
-        run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          npx --yes --package=@angular/cli@20 ng update @angular/core@20 @angular/cli@20
+          npm run build
           git add frontend
-          if ! git diff --cached --quiet; then
-            git commit -m "chore(frontend): upgrade Angular 19 to 22"
-            git push origin HEAD:${{ github.head_ref }}
-          fi
+          git commit -m "chore(frontend): migrate Angular 19 to 20"
+          npx ng update @angular/core@21 @angular/cli@21
+          npm run build
+          git add frontend
+          git commit -m "chore(frontend): migrate Angular 20 to 21"
+          npx ng update @angular/core@22 @angular/cli@22
+          npm run build
+          git add frontend
+          git commit -m "chore(frontend): migrate Angular 21 to 22"
+          npm audit --audit-level=high
+          git push origin HEAD:${{ github.head_ref }}
