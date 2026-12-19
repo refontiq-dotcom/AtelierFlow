@@ -466,4 +466,29 @@ class Phase1SecurityAndTenantIsolationTest {
                 .andExpect(jsonPath("$[0].status").value("ERROR"));
     }
 
+    @Test
+    void passwordsLongerThanBcryptUtf8ByteLimitAreRejected() throws Exception {
+        String multibytePassword = "é".repeat(37); // 74 UTF-8 bytes, but only 37 characters
+        RegisterRequest registration = new RegisterRequest(
+                "Atelier Mot de passe Unicode", "Abidjan", "Cocody",
+                "Awa Unicode", "+22507000971", null, multibytePassword, UiMode.SIMPLE
+        );
+
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(registration)))
+                .andExpect(status().isBadRequest());
+
+        AuthResponse owner = registerWorkshop("Atelier Collaborateur Unicode", "Awa Owner", "+22507000972");
+        CreateUserRequest collaborator = new CreateUserRequest(
+                "Couturière Unicode", "+22507000973", null,
+                multibytePassword, RoleCode.TAILOR, UiMode.SIMPLE
+        );
+        mockMvc.perform(post("/api/v1/users")
+                        .header("Authorization", "Bearer " + owner.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(collaborator)))
+                .andExpect(status().isBadRequest());
+    }
+
 }
