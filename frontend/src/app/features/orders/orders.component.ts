@@ -19,14 +19,26 @@ import { PhotoUploadService } from '../../core/services/photo-upload.service';
       <div class="page-header">
         <a routerLink="/" class="af-btn af-btn-outline">← Accueil</a>
         <h1>🧵 Commandes & Paiements</h1>
-        <button class="af-btn af-btn-primary" (click)="showForm.set(!showForm())">
+        <button class="af-btn af-btn-primary" (click)="showForm.set(!showForm()); createdOrder.set(false)">
           {{ showForm() ? 'Fermer' : '+ Nouvelle commande' }}
         </button>
       </div>
 
+      @if (createdOrder() && !showForm()) {
+        <section class="af-card order-success">
+          <h2>Commande enregistrée</h2>
+          <p>La commande est ajoutée à votre atelier. Vous pouvez maintenant programmer un essayage ou suivre la confection.</p>
+          <div class="success-actions">
+            <a class="af-btn af-btn-primary" [routerLink]="['/calendar']" [queryParams]="{ customerId: createdOrderContext()?.customerId, orderId: createdOrderContext()?.orderId }">Planifier un essayage</a>
+            <button type="button" class="af-btn af-btn-outline" (click)="createdOrderContext.set(null); createdOrder.set(false)">Continuer</button>
+          </div>
+        </section>
+      }
+
       @if (showForm()) {
         <form class="af-card" (ngSubmit)="createOrder()">
           <h2>Nouvelle commande</h2>
+          @if (error()) { <div class="af-alert-error">{{ error() }}</div> }
           <div class="grid-2">
             <div class="af-field">
               <label>Client *</label>
@@ -39,15 +51,15 @@ import { PhotoUploadService } from '../../core/services/photo-upload.service';
             </div>
             <div class="af-field">
               <label>Vêtement à confectionner *</label>
-              <input name="garmentLabel" [(ngModel)]="garmentLabel" placeholder="Ex: Robe Wax Cérémonie" required />
+              <input name="garmentLabel" [(ngModel)]="garmentLabel" placeholder="Ex. : Robe de cérémonie" required />
             </div>
             <div class="af-field">
               <label>Prix convenu (FCFA) *</label>
               <input type="number" name="agreedPrice" [(ngModel)]="agreedPrice" min="0" required />
             </div>
             <div class="af-field">
-              <label>Acompte reçu (FCFA)</label>
-              <input type="number" name="initialDeposit" [(ngModel)]="initialDeposit" min="0" />
+              <label>Acompte reçu (FCFA) — facultatif</label>
+              <input type="number" name="initialDeposit" [(ngModel)]="initialDeposit" min="0" placeholder="0" />
             </div>
             <div class="af-field">
               <label>Moyen de paiement</label>
@@ -162,6 +174,9 @@ import { PhotoUploadService } from '../../core/services/photo-upload.service';
     .paid { color: var(--af-success); }
     .rest { color: var(--af-warning); &.zero { color: var(--af-success); } }
     .due { color: var(--af-text-muted); font-size: 0.92rem; margin-bottom: 0.75rem; }
+    .order-success h2 { margin:0 0 .35rem; color:var(--af-primary); }
+    .order-success p { color:var(--af-text-muted); }
+    .success-actions { display:flex; flex-wrap:wrap; gap:.6rem; }
     .order-actions { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; }
     .status-select { min-height: 48px; border: 1.5px solid var(--af-border); border-radius: 10px; padding: 0.5rem 0.75rem; font-size: 0.95rem; font-weight: 600; }
     .pay-box {
@@ -176,14 +191,17 @@ export class OrdersComponent implements OnInit {
   orders = signal<Order[]>([]);
   customers = signal<Customer[]>([]);
   showForm = signal(false);
+  createdOrder = signal(false);
+  error = signal<string | null>(null);
+  createdOrderContext = signal<{ customerId: string; orderId: string } | null>(null);
   payingOrderId = signal<string | null>(null);
 
   allStatuses = Object.keys(ORDER_STATUS_LABELS) as OrderStatus[];
 
   customerId = '';
   garmentLabel = '';
-  agreedPrice = 0;
-  initialDeposit = 0;
+  agreedPrice: number | null = 0;
+  initialDeposit: number | null = 0;
   depositMethod: PaymentMethod = 'CASH';
   dueDate = '';
 
@@ -202,7 +220,10 @@ export class OrdersComponent implements OnInit {
 
   ngOnInit(): void {
     const custFilter = this.route.snapshot.queryParamMap.get('customerId') ?? undefined;
-    if (custFilter) this.customerId = custFilter;
+    if (custFilter) {
+      this.customerId = custFilter;
+      this.showForm.set(true);
+    }
     this.ops.searchCustomers().subscribe((list) => this.customers.set(list));
     this.loadOrders(custFilter);
   }
@@ -226,7 +247,12 @@ export class OrdersComponent implements OnInit {
   }
 
   async createOrder(): Promise<void> {
-    if (!this.customerId || !this.garmentLabel) return;
+    this.error.set(null);
+    if (!this.customerId || !this.garmentLabel.trim() || this.agreedPrice === null) return;
+    if ((this.initialDeposit ?? 0) > (this.agreedPrice ?? 0)) {
+      this.error.set('Renseignez un prix convenu au moins égal à l’acompte reçu.');
+      return;
+    }
     const photo = this.photoDataUrl();
 
     // Pas de PATCH /orders générique côté backend : la photo de référence
@@ -253,14 +279,16 @@ export class OrdersComponent implements OnInit {
     this.ops
       .createOrder({
         customerId: this.customerId,
-        agreedPrice: this.agreedPrice,
-        initialDeposit: this.initialDeposit,
+        agreedPrice: this.agreedPrice ?? 0,
+        initialDeposit: this.initialDeposit ?? 0,
         depositMethod: this.depositMethod,
         dueDate: this.dueDate || undefined,
         referencePhotoUrl,
-        items: [{ garmentLabel: this.garmentLabel, quantity: 1, unitPrice: this.agreedPrice }]
+        items: [{ garmentLabel: this.garmentLabel.trim(), quantity: 1, unitPrice: this.agreedPrice ?? 0 }]
       })
-      .subscribe(() => {
+      .subscribe({
+        next: (order) => {
+        this.createdOrderContext.set({ customerId: order.customerId, orderId: order.id });
         this.customerId = '';
         this.garmentLabel = '';
         this.agreedPrice = 0;
@@ -268,7 +296,10 @@ export class OrdersComponent implements OnInit {
         this.dueDate = '';
         this.photoDataUrl.set(null);
         this.showForm.set(false);
+        this.createdOrder.set(true);
         this.loadOrders();
+        },
+        error: (err) => this.error.set(err?.error?.error ?? 'Impossible d’enregistrer la commande. Vérifiez les informations.')
       });
   }
 

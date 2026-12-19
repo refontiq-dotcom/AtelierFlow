@@ -1,6 +1,6 @@
 import { Component, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { OperationsService } from '../../core/services/operations.service';
 import { Customer, Appointment, Order } from '../../core/models/operations.models';
@@ -58,8 +58,8 @@ import { OfflineDbService } from '../../core/services/offline-db.service';
               <input name="scheduledAt" type="datetime-local" [(ngModel)]="scheduledAt" required />
             </div>
             <div class="af-field">
-              <label>Titre *</label>
-              <input name="title" [(ngModel)]="title" placeholder="Ex: Essayage robe mariée" required />
+              <label>Objet du rendez-vous (facultatif)</label>
+              <input name="title" [(ngModel)]="title" placeholder="Par défaut : Rendez-vous" />
             </div>
             <div class="af-field">
               <label>Commande liée (optionnel)</label>
@@ -216,21 +216,32 @@ export class CalendarComponent implements OnInit {
   // Champs du formulaire
   customerId = '';
   scheduledAt = '';
-  title = '';
+  title = 'Rendez-vous';
   orderId = '';
   notes = '';
 
   constructor(
     private readonly ops: OperationsService,
+    private readonly route: ActivatedRoute,
     public readonly sync: SyncEngineService,
     private readonly offlineDb: OfflineDbService
   ) {}
 
   ngOnInit(): void {
+    const customerId = this.route.snapshot.queryParamMap.get('customerId');
+    const orderId = this.route.snapshot.queryParamMap.get('orderId');
+    if (customerId) {
+      this.customerId = customerId;
+      this.showForm.set(true);
+    }
+    if (orderId) {
+      this.orderId = orderId;
+      this.title = 'Essayage';
+    }
     void this.loadData();
   }
 
-  /** Charge d'abord depuis IndexedDB (affichage instantané), puis depuis l'API si nécessaire. */
+  /** Affiche d'abord le cache local, puis actualise les clients et commandes depuis l'API. */
   private async loadData(): Promise<void> {
     this.loading.set(true);
     try {
@@ -242,15 +253,21 @@ export class CalendarComponent implements OnInit {
       this.customers.set(customers);
       this.orders.set(localOrders);
 
-      // Si le cache clients est vide, on récupère depuis l'API et on remplit IndexedDB
-      if (customers.length === 0) {
-        this.ops.searchCustomers().subscribe({
-          next: (list) => {
-            this.customers.set(list);
-            void this.offlineDb.db.customers.bulkPut(list);
-          }
-        });
-      }
+      // Actualise les clients et commandes depuis le serveur ; le cache reste disponible hors ligne.
+      this.ops.searchCustomers().subscribe({
+        next: (list) => {
+          this.customers.set(list);
+          void this.offlineDb.db.customers.bulkPut(list).catch(() => {});
+        },
+        error: () => {}
+      });
+      this.ops.listOrders().subscribe({
+        next: (list) => {
+          this.orders.set(list);
+          void this.offlineDb.db.orders.bulkPut(list).catch(() => {});
+        },
+        error: () => {}
+      });
 
       if (localAppointments.length > 0) {
         this.appointments.set(localAppointments);
@@ -270,8 +287,12 @@ export class CalendarComponent implements OnInit {
       this.ops.searchCustomers().subscribe({
         next: (list) => {
           this.customers.set(list);
-          void this.offlineDb.db.customers.bulkPut(list);
-        }
+        },
+        error: () => {}
+      });
+      this.ops.listOrders().subscribe({
+        next: (list) => this.orders.set(list),
+        error: () => {}
       });
       this.ops.listAppointments().subscribe({
         next: (list) => {
@@ -301,15 +322,15 @@ export class CalendarComponent implements OnInit {
     this.error.set(null);
     this.success.set(null);
 
-    if (!this.customerId || !this.scheduledAt || !this.title.trim()) {
-      this.error.set('Veuillez remplir tous les champs obligatoires');
+    if (!this.customerId || !this.scheduledAt) {
+      this.error.set('Choisissez un client et une date pour le rendez-vous.');
       return;
     }
 
     const payload = {
       customerId: this.customerId,
       scheduledAt: new Date(this.scheduledAt).toISOString(),
-      title: this.title.trim(),
+      title: this.title.trim() || 'Rendez-vous',
       orderId: this.orderId || undefined,
       notes: this.notes?.trim() || undefined
     };
@@ -407,7 +428,7 @@ export class CalendarComponent implements OnInit {
   private resetForm(): void {
     this.customerId = '';
     this.scheduledAt = '';
-    this.title = '';
+    this.title = 'Rendez-vous';
     this.orderId = '';
     this.notes = '';
   }
