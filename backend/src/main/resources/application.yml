@@ -35,6 +35,7 @@ atelierflow:
     access-expiration-ms: 900000       # 15 minutes
     refresh-expiration-ms: 2592000000  # 30 jours (pratique pour mobile offline)
   storage:
+    provider: ${ATELIERFLOW_STORAGE_PROVIDER:local}
     upload-dir: ${ATELIERFLOW_UPLOAD_DIR:./uploads}
   cors:
     allowed-origins: ${ATELIERFLOW_CORS_ORIGINS:http://localhost:4200,capacitor://localhost,https://localhost,http://localhost}
