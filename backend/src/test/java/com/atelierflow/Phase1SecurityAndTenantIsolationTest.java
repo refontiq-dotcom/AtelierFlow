@@ -383,4 +383,22 @@ class Phase1SecurityAndTenantIsolationTest {
                 .andExpect(jsonPath("$", hasSize(0)));
     }
 
+
+    @Test
+    void refreshTokenCanOnlyBeRotatedOnce() throws Exception {
+        AuthResponse initial = registerWorkshop("Atelier Rotation Token", "Awa Rotation", "+22507000151");
+
+        var refreshPayload = java.util.Map.of("refreshToken", initial.refreshToken());
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(refreshPayload)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.refreshToken").isNotEmpty());
+
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(refreshPayload)))
+                .andExpect(status().isUnauthorized());
+    }
+
 }
