@@ -42,6 +42,7 @@ public class Attachment {
     }
 
     public UUID getId() { return id; }
+    public void setId(UUID id) { this.id = id; }
     public UUID getWorkshopId() { return workshopId; }
     public void setWorkshopId(UUID workshopId) { this.workshopId = workshopId; }
     public String getEntityType() { return entityType; }
