@@ -6,7 +6,7 @@ import com.atelierflow.dto.AuthDtos.AuthResponse;
 import com.atelierflow.dto.AuthDtos.RegisterRequest;
 import com.atelierflow.dto.OperationDtos.*;
 import com.atelierflow.dto.AtelierDtos.AppointmentRequest;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
