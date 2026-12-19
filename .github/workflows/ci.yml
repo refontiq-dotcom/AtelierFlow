@@ -90,7 +90,7 @@ jobs:
         working-directory: frontend
         run: |
           set -euo pipefail
-          if grep -q '"@angular/core": "\\^22' package.json; then
+          if grep -q '"@angular/core": "\^22' package.json; then
             echo "Angular 22 already installed; no migration needed."
             exit 0
           fi
