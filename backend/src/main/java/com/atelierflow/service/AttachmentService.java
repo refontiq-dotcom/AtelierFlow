@@ -92,13 +92,24 @@ public class AttachmentService {
         Attachment attachment = new Attachment();
         attachment.setId(id);
         attachment.setWorkshopId(workshopId);
-        attachment.setEntityType(entityType != null ? entityType : "GENERIC");
+        String normalizedEntityType = entityType != null && !entityType.isBlank()
+                ? entityType.trim().toUpperCase(Locale.ROOT) : "GENERIC";
+        if (normalizedEntityType.length() > 60) {
+            try { Files.deleteIfExists(target); } catch (IOException ignored) { }
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Type de pièce jointe invalide");
+        }
+        attachment.setEntityType(normalizedEntityType);
         attachment.setEntityId(entityId != null ? entityId : id);
         attachment.setFileName(safeName);
         attachment.setContentType(contentType);
         attachment.setStoragePath(target.toString());
         attachment.setSizeBytes(file.getSize());
-        attachmentRepository.save(attachment);
+        try {
+            attachmentRepository.saveAndFlush(attachment);
+        } catch (RuntimeException e) {
+            try { Files.deleteIfExists(target); } catch (IOException cleanupError) { e.addSuppressed(cleanupError); }
+            throw e;
+        }
 
         return Map.of(
                 "id", attachment.getId().toString(),
