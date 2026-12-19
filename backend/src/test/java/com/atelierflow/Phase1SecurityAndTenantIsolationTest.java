@@ -137,8 +137,7 @@ class Phase1SecurityAndTenantIsolationTest {
                         .content(objectMapper.writeValueAsString(customerRequestA)))
                 .andExpect(status().isCreated())
                 .andReturn();
-        java.util.UUID customerIdA = objectMapper.readTree(customerResultA.getResponse().getContentAsString())
-                .get("id").traverse(objectMapper).readValueAs(java.util.UUID.class);
+        java.util.UUID customerIdA = java.util.UUID.fromString(objectMapper.readTree(customerResultA.getResponse().getContentAsString()).get("id").asText());
 
         var customerRequestB = new com.atelierflow.dto.OperationDtos.CustomerRequest(
                 null, "Cliente B", "+22501000122", "Yopougon", null, null
@@ -149,8 +148,7 @@ class Phase1SecurityAndTenantIsolationTest {
                         .content(objectMapper.writeValueAsString(customerRequestB)))
                 .andExpect(status().isCreated())
                 .andReturn();
-        java.util.UUID customerIdB = objectMapper.readTree(customerResultB.getResponse().getContentAsString())
-                .get("id").traverse(objectMapper).readValueAs(java.util.UUID.class);
+        java.util.UUID customerIdB = java.util.UUID.fromString(objectMapper.readTree(customerResultB.getResponse().getContentAsString()).get("id").asText());
 
         java.util.UUID orderId = java.util.UUID.randomUUID();
         var orderA = new com.atelierflow.dto.OperationDtos.CreateOrderRequest(
