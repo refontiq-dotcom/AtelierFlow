@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -24,6 +25,7 @@ public class SyncController {
     }
 
     @PostMapping("/push")
+    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN', 'PRODUCTION_MANAGER', 'TAILOR')")
     public List<PushResultDto> push(@Valid @RequestBody @NotEmpty @Size(max = 100, message = "Un lot ne peut pas dépasser 100 opérations") List<@Valid PushOperationDto> operations) {
         return syncService.pushOperations(operations);
     }
