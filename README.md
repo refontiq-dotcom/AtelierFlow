@@ -6,7 +6,7 @@ SaaS de gestion complète d'ateliers de couture (Android, Desktop, Offline-first
 - [Cahier des charges complet](docs/cahier-des-charges.md)
 
 ## Structure du projet
-- `backend/` — API REST Java 21 + Spring Boot 3 + Spring Security (JWT) + Flyway + PostgreSQL
+- `backend/` — API REST Java 21 + Spring Boot 4.2.1 + Spring Security (JWT) + Flyway + PostgreSQL
 - `frontend/` — Application Web/Desktop Angular + TypeScript (Mode Simple / Mode Atelier, thème Blanc cassé / Vert profond)
 - `frontend/android/` — Projet Android Capacitor (APK hors-ligne, photo, synchronisation)
 - `docker-compose.yml` — PostgreSQL + Backend pour le développement et le déploiement
