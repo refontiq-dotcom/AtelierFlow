@@ -43,6 +43,9 @@ public class CustomerService {
     @Transactional
     public CustomerResponse create(CustomerRequest req) {
         UUID workshopId = TenantContext.requireWorkshopId();
+        if (req.id() != null && customerRepository.existsById(req.id())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Identifiant client déjà utilisé");
+        }
         Customer customer = new Customer();
         customer.setId(req.id());
         customer.setWorkshopId(workshopId);
