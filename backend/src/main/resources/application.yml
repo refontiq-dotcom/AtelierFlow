@@ -3,8 +3,8 @@ spring:
     name: atelierflow-backend
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/atelierflow}
-    username: ${SPRING_DATASOURCE_USERNAME:atelierflow}
-    password: ${SPRING_DATASOURCE_PASSWORD:atelierflow_dev_pwd}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
   jpa:
     hibernate:
       ddl-auto: validate
