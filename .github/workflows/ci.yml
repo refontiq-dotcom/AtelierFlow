@@ -108,8 +108,9 @@ jobs:
           cd frontend
           npx ng update @angular/core@22 @angular/cli@22
           npm run build
-          npm audit --audit-level=high
           cd ..
           git add -A frontend
           git commit -m "chore(frontend): migrate Angular 21 to 22"
           git push origin HEAD:${{ github.head_ref }}
+          cd frontend
+          npm audit --audit-level=high
