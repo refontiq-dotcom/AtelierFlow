@@ -35,7 +35,7 @@ import { PhotoUploadService } from '../../core/services/photo-upload.service';
         </div>
       </div>
 
-      @if (savedCustomerId()) {
+      @if (savedCustomerId() && !showForm()) {
         <section class="af-card next-step-card">
           <h2>Mensurations enregistrées</h2>
           <p>Vous pourrez compléter ou modifier ces mesures plus tard. La prochaine étape est de créer une commande si le client souhaite une tenue.</p>
