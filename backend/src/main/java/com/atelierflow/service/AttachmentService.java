@@ -54,11 +54,26 @@ public class AttachmentService {
         UUID workshopId = TenantContext.requireWorkshopId();
         UUID id = UUID.randomUUID();
         String safeName = (fileName != null && !fileName.isBlank()) ? fileName.trim() : "photo";
-        String extension = safeName.contains(".") ? safeName.substring(safeName.lastIndexOf('.')).toLowerCase(Locale.ROOT) : ".jpg";
-        Path target = uploadRoot.resolve(workshopId.toString()).resolve(id + extension);
+        if (safeName.length() > 255 || safeName.chars().anyMatch(Character::isISOControl)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nom de fichier invalide");
+        }
+
+        // L'extension est déterminée par le type MIME autorisé, jamais par le nom fourni par le client.
+        String extension = switch (contentType) {
+            case "image/jpeg" -> ".jpg";
+            case "image/png" -> ".png";
+            case "image/webp" -> ".webp";
+            case "image/heic" -> ".heic";
+            default -> throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Format d'image non accepté");
+        };
+        Path workshopDirectory = uploadRoot.resolve(workshopId.toString()).normalize();
+        Path target = workshopDirectory.resolve(id + extension).normalize();
+        if (!target.startsWith(workshopDirectory)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chemin de fichier invalide");
+        }
 
         try {
-            Files.createDirectories(target.getParent());
+            Files.createDirectories(workshopDirectory);
             file.transferTo(target);
         } catch (IOException e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Échec de l'enregistrement du fichier", e);
