@@ -35,6 +35,7 @@ jobs:
           npm ci
           npm audit --audit-level=high
           npm run build
+          npm run test
 
   android:
     runs-on: ubuntu-latest
@@ -86,31 +87,39 @@ jobs:
       - name: Upgrade Angular one major at a time
         run: |
           set -euo pipefail
-          if grep -q '"@angular/core": "\\^22' frontend/package.json; then
-            echo "Angular 22 already installed; no migration needed."
-            exit 0
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! grep -q '"@angular/core": "\\^22' frontend/package.json; then
+            cd frontend
+            npm ci
+            npx --yes --package=@angular/cli@20 ng update @angular/core@20 @angular/cli@20
+            npm run build
+            cd ..
+            git add -A frontend
+            git commit -m "chore(frontend): migrate Angular 19 to 20"
+            cd frontend
+            npx ng update @angular/core@21 @angular/cli@21
+            npm run build
+            cd ..
+            git add -A frontend
+            git commit -m "chore(frontend): migrate Angular 20 to 21"
+            cd frontend
+            npx ng update @angular/core@22 @angular/cli@22
+            npm run build
+            cd ..
+            git add -A frontend
+            git commit -m "chore(frontend): migrate Angular 21 to 22"
+          fi
+          cd frontend
+          npm install --package-lock-only --ignore-scripts
+          cd ..
+          git add frontend/package-lock.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(frontend): refresh secure dependency lockfile"
+            git push origin HEAD:${{ github.head_ref }}
           fi
           cd frontend
           npm ci
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          npx --yes --package=@angular/cli@20 ng update @angular/core@20 @angular/cli@20
-          npm run build
-          cd ..
-          git add -A frontend
-          git commit -m "chore(frontend): migrate Angular 19 to 20"
-          cd frontend
-          npx ng update @angular/core@21 @angular/cli@21
-          npm run build
-          cd ..
-          git add -A frontend
-          git commit -m "chore(frontend): migrate Angular 20 to 21"
-          cd frontend
-          npx ng update @angular/core@22 @angular/cli@22
-          npm run build
-          cd ..
-          git add -A frontend
-          git commit -m "chore(frontend): migrate Angular 21 to 22"
-          git push origin HEAD:${{ github.head_ref }}
-          cd frontend
           npm audit --audit-level=high
+          npm run test
