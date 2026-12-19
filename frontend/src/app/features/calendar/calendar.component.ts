@@ -58,8 +58,8 @@ import { OfflineDbService } from '../../core/services/offline-db.service';
               <input name="scheduledAt" type="datetime-local" [(ngModel)]="scheduledAt" required />
             </div>
             <div class="af-field">
-              <label>Titre *</label>
-              <input name="title" [(ngModel)]="title" placeholder="Ex: Essayage robe mariée" required />
+              <label>Objet du rendez-vous (facultatif)</label>
+              <input name="title" [(ngModel)]="title" placeholder="Par défaut : Rendez-vous" />
             </div>
             <div class="af-field">
               <label>Commande liée (optionnel)</label>
@@ -216,7 +216,7 @@ export class CalendarComponent implements OnInit {
   // Champs du formulaire
   customerId = '';
   scheduledAt = '';
-  title = '';
+  title = 'Rendez-vous';
   orderId = '';
   notes = '';
 
@@ -301,15 +301,15 @@ export class CalendarComponent implements OnInit {
     this.error.set(null);
     this.success.set(null);
 
-    if (!this.customerId || !this.scheduledAt || !this.title.trim()) {
-      this.error.set('Veuillez remplir tous les champs obligatoires');
+    if (!this.customerId || !this.scheduledAt) {
+      this.error.set('Choisissez un client et une date pour le rendez-vous.');
       return;
     }
 
     const payload = {
       customerId: this.customerId,
       scheduledAt: new Date(this.scheduledAt).toISOString(),
-      title: this.title.trim(),
+      title: this.title.trim() || 'Rendez-vous',
       orderId: this.orderId || undefined,
       notes: this.notes?.trim() || undefined
     };
@@ -407,7 +407,7 @@ export class CalendarComponent implements OnInit {
   private resetForm(): void {
     this.customerId = '';
     this.scheduledAt = '';
-    this.title = '';
+    this.title = 'Rendez-vous';
     this.orderId = '';
     this.notes = '';
   }
