@@ -122,6 +122,69 @@ class Phase1SecurityAndTenantIsolationTest {
                 .andExpect(jsonPath("$", hasSize(0)));
     }
 
+
+    @Test
+    void anotherWorkshopCannotReuseExistingOrderId() throws Exception {
+        AuthResponse atelierA = registerWorkshop("Atelier Commande A", "Awa Commande A", "+22507000121");
+        AuthResponse atelierB = registerWorkshop("Atelier Commande B", "Awa Commande B", "+22507000122");
+
+        var customerRequestA = new com.atelierflow.dto.OperationDtos.CustomerRequest(
+                null, "Cliente A", "+22501000121", "Cocody", null, null
+        );
+        MvcResult customerResultA = mockMvc.perform(post("/api/v1/customers")
+                        .header("Authorization", "Bearer " + atelierA.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(customerRequestA)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        java.util.UUID customerIdA = objectMapper.readTree(customerResultA.getResponse().getContentAsString())
+                .get("id").traverse(objectMapper).readValueAs(java.util.UUID.class);
+
+        var customerRequestB = new com.atelierflow.dto.OperationDtos.CustomerRequest(
+                null, "Cliente B", "+22501000122", "Yopougon", null, null
+        );
+        MvcResult customerResultB = mockMvc.perform(post("/api/v1/customers")
+                        .header("Authorization", "Bearer " + atelierB.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(customerRequestB)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        java.util.UUID customerIdB = objectMapper.readTree(customerResultB.getResponse().getContentAsString())
+                .get("id").traverse(objectMapper).readValueAs(java.util.UUID.class);
+
+        java.util.UUID orderId = java.util.UUID.randomUUID();
+        var orderA = new com.atelierflow.dto.OperationDtos.CreateOrderRequest(
+                orderId, customerIdA, 30000L, null, null, null, "Commande atelier A", null, null, null
+        );
+
+        mockMvc.perform(post("/api/v1/orders")
+                        .header("Authorization", "Bearer " + atelierA.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(orderA)))
+                .andExpect(status().isCreated());
+
+        var attemptedReuse = new com.atelierflow.dto.OperationDtos.CreateOrderRequest(
+                orderId, customerIdB, 45000L, null, null, null, "Commande injectée atelier B", null, null, null
+        );
+
+        mockMvc.perform(post("/api/v1/orders")
+                        .header("Authorization", "Bearer " + atelierB.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(attemptedReuse)))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(get("/api/v1/orders")
+                        .header("Authorization", "Bearer " + atelierA.accessToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].specialInstructions").value("Commande atelier A"));
+
+        mockMvc.perform(get("/api/v1/orders")
+                        .header("Authorization", "Bearer " + atelierB.accessToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+
     @Test
     void multiTenantIsolationAndRbacAreEnforced() throws Exception {
         AuthResponse atelierA = registerWorkshop("Atelier A", "Kouassi A", "+22507000001");
