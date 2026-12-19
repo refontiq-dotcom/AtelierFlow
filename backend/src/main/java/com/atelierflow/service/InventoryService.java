@@ -7,7 +7,6 @@ import com.atelierflow.dto.AtelierDtos.*;
 import com.atelierflow.repository.InventoryItemRepository;
 import com.atelierflow.repository.StockMovementRepository;
 import com.atelierflow.repository.OrderRepository;
-import com.atelierflow.domain.Order;
 import com.atelierflow.security.TenantContext;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
