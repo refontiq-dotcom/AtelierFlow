@@ -84,27 +84,32 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Upgrade Angular one major at a time
-        working-directory: frontend
         run: |
           set -euo pipefail
-          if grep -q '"@angular/core": "\\^22' package.json; then
+          if grep -q '"@angular/core": "\\^22' frontend/package.json; then
             echo "Angular 22 already installed; no migration needed."
             exit 0
           fi
+          cd frontend
           npm ci
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           npx --yes --package=@angular/cli@20 ng update @angular/core@20 @angular/cli@20
           npm run build
-          git add frontend
+          cd ..
+          git add -A frontend
           git commit -m "chore(frontend): migrate Angular 19 to 20"
+          cd frontend
           npx ng update @angular/core@21 @angular/cli@21
           npm run build
-          git add frontend
+          cd ..
+          git add -A frontend
           git commit -m "chore(frontend): migrate Angular 20 to 21"
+          cd frontend
           npx ng update @angular/core@22 @angular/cli@22
           npm run build
-          git add frontend
-          git commit -m "chore(frontend): migrate Angular 21 to 22"
           npm audit --audit-level=high
+          cd ..
+          git add -A frontend
+          git commit -m "chore(frontend): migrate Angular 21 to 22"
           git push origin HEAD:${{ github.head_ref }}
