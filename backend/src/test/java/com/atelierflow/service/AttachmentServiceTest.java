@@ -43,7 +43,7 @@ class AttachmentServiceTest {
         when(repository.save(any(Attachment.class))).thenAnswer(invocation -> invocation.getArgument(0));
         AttachmentService service = new AttachmentService(repository, temporaryDirectory.toString());
         MockMultipartFile file = new MockMultipartFile(
-                "file", "photo.jpg", "image/jpeg", new byte[]{1, 2, 3}
+                "file", "photo.jpg", "image/jpeg", new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 0, 0, 0, 0, 0, 0, 0}
         );
 
         service.upload(file, "CUSTOMER", UUID.randomUUID(), "../../../../outside.png");
@@ -78,4 +78,24 @@ class AttachmentServiceTest {
                 () -> service.upload(file, "CUSTOMER", UUID.randomUUID(), "photo\nforged.jpg"));
         verifyNoInteractions(repository);
     }
+    @Test
+    void rejectsNonImageContentDisguisedAsJpeg() {
+        UUID workshopId = UUID.randomUUID();
+        AtelierUserDetails principal = mock(AtelierUserDetails.class);
+        when(principal.getWorkshopId()).thenReturn(workshopId);
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(principal, "test", List.of())
+        );
+
+        AttachmentRepository repository = mock(AttachmentRepository.class);
+        AttachmentService service = new AttachmentService(repository, temporaryDirectory.toString());
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "photo.jpg", "image/jpeg", "<script>alert(1)</script>".getBytes(java.nio.charset.StandardCharsets.UTF_8)
+        );
+
+        assertThrows(ResponseStatusException.class,
+                () -> service.upload(file, "CUSTOMER", UUID.randomUUID(), "photo.jpg"));
+        verifyNoInteractions(repository);
+    }
+
 }
