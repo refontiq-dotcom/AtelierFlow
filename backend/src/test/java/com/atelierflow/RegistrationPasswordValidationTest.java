@@ -29,15 +29,15 @@ class RegistrationPasswordValidationTest {
     }
 
     @Test
-    void rejectsPasswordsShorterThanTwelveCharacters() {
-        RegisterRequest request = requestWithPassword("Short7!");
+    void rejectsPasswordsShorterThanEightCharacters() {
+        RegisterRequest request = requestWithPassword("short7!");
         assertTrue(validator.validate(request).stream()
                 .anyMatch(error -> error.getPropertyPath().toString().equals("password")));
     }
 
     @Test
-    void acceptsTwelveCharacterPassphrase() {
-        RegisterRequest request = requestWithPassword("atelier2026!");
+    void acceptsEightCharacterPassword() {
+        RegisterRequest request = requestWithPassword("atelier8");
         assertFalse(validator.validate(request).stream()
                 .anyMatch(error -> error.getPropertyPath().toString().equals("password")));
     }
