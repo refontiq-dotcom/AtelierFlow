@@ -54,13 +54,13 @@ public class UserController {
         return ResponseEntity.status(HttpStatus.CREATED).body(userService.createUser(req));
     }
 
-    @PatchMapping("/{id:uuid}")
+    @PatchMapping("/{id}")
     @PreAuthorize("hasAnyRole('OWNER', 'ADMIN')")
     public UserResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateUserRequest req) {
         return userService.updateUser(id, req);
     }
 
-    @DeleteMapping("/{id:uuid}")
+    @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasAnyRole('OWNER', 'ADMIN')")
     public void delete(@PathVariable UUID id) {
