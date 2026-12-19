@@ -26,9 +26,13 @@ public class JwtService {
             @Value("${atelierflow.jwt.secret}") String secret,
             @Value("${atelierflow.jwt.access-expiration-ms}") long accessExpirationMs,
             @Value("${atelierflow.jwt.refresh-expiration-ms}") long refreshExpirationMs) {
+        if (secret == null || secret.isBlank()) {
+            throw new IllegalArgumentException("ATELIERFLOW_JWT_SECRET est obligatoire");
+        }
         byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
-        if (keyBytes.length < 32) {
-            throw new IllegalArgumentException("ATELIERFLOW_JWT_SECRET doit contenir au moins 32 octets");
+        if (keyBytes.length < 64) {
+            throw new IllegalArgumentException(
+                    "ATELIERFLOW_JWT_SECRET doit contenir au moins 64 octets aléatoires");
         }
         this.signingKey = Keys.hmacShaKeyFor(keyBytes);
         this.accessExpirationMs = accessExpirationMs;
@@ -51,6 +55,8 @@ public class JwtService {
     public Claims parseClaims(String token) {
         return Jwts.parser()
                 .verifyWith(signingKey)
+                // AtelierFlow uses signed JWTs only; reject compressed JWT payloads to avoid decompression DoS.
+                .zip().clear().and()
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();

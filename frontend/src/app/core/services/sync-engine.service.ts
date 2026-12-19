@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Network } from '@capacitor/network';
 import { firstValueFrom } from 'rxjs';
 import { OfflineDbService } from './offline-db.service';
+import { AuthService } from './auth.service';
 import { Appointment, ClothingModel, Customer, MeasurementProfile, Order } from '../models/operations.models';
 import { API_BASE_URL } from '../config';
 
@@ -31,7 +32,11 @@ export class SyncEngineService {
   readonly isSyncing = signal(false);
   readonly lastSyncAt = signal<string | null>(null);
 
-  constructor(private readonly http: HttpClient, private readonly offlineDb: OfflineDbService) {
+  constructor(
+    private readonly http: HttpClient,
+    private readonly offlineDb: OfflineDbService,
+    private readonly auth: AuthService
+  ) {
     this.initNetworkListeners();
     this.refreshCounts();
   }
@@ -62,20 +67,29 @@ export class SyncEngineService {
   }
 
   async syncNow(): Promise<void> {
-    if (!this.isOnline() || this.isSyncing()) return;
+    if (!this.isOnline() || this.isSyncing() || !this.auth.isAuthenticated()) return;
+    const workshopId = this.auth.user()?.workshopId;
+    if (!workshopId) return;
+    const workshopDb = this.offlineDb.db;
+    const isSameWorkshopSession = () =>
+      this.auth.isAuthenticated() && this.auth.user()?.workshopId === workshopId;
+
     this.isSyncing.set(true);
 
     try {
-      const ops = await this.offlineDb.pendingOperations();
+      const ops = await workshopDb.syncOutbox.orderBy('clientTimestamp').toArray();
+      if (!isSameWorkshopSession()) return;
       if (ops.length > 0) {
         const results = await firstValueFrom(
           this.http.post<PushResult[]>(`${this.apiBase}/push`, ops)
         );
+        if (!isSameWorkshopSession()) return;
         for (const r of results) {
+          if (!isSameWorkshopSession()) return;
           if (r.status === 'APPLIED' || r.status === 'ALREADY_APPLIED') {
-            await this.offlineDb.db.syncOutbox.delete(r.operationId);
+            await workshopDb.syncOutbox.delete(r.operationId);
           } else {
-            await this.offlineDb.db.syncOutbox.update(r.operationId, {
+            await workshopDb.syncOutbox.update(r.operationId, {
               status: 'ERROR',
               errorMessage: r.message ?? 'Erreur de synchronisation'
             });
@@ -83,13 +97,16 @@ export class SyncEngineService {
         }
       }
 
+      if (!isSameWorkshopSession()) return;
       const pull = await firstValueFrom(this.http.get<PullResponse>(`${this.apiBase}/pull`));
-      await this.offlineDb.db.transaction('rw', this.offlineDb.db.customers, this.offlineDb.db.models, this.offlineDb.db.orders, this.offlineDb.db.appointments, this.offlineDb.db.measurements, async () => {
-        await this.offlineDb.db.customers.bulkPut(pull.customers);
-        await this.offlineDb.db.models.bulkPut(pull.models);
-        await this.offlineDb.db.orders.bulkPut(pull.orders);
-        await this.offlineDb.db.appointments.bulkPut(pull.appointments);
-        await this.offlineDb.db.measurements.bulkPut(pull.measurements);
+      if (!isSameWorkshopSession()) return;
+      await workshopDb.transaction('rw', workshopDb.customers, workshopDb.models, workshopDb.orders, workshopDb.appointments, workshopDb.measurements, async () => {
+        if (!isSameWorkshopSession()) return;
+        await workshopDb.customers.bulkPut(pull.customers);
+        await workshopDb.models.bulkPut(pull.models);
+        await workshopDb.orders.bulkPut(pull.orders);
+        await workshopDb.appointments.bulkPut(pull.appointments);
+        await workshopDb.measurements.bulkPut(pull.measurements);
       });
     } catch {
       // Conservation silencieuse en file locale sans perte de données

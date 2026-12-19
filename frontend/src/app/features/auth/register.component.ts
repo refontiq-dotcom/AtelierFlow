@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { UiMode } from '../../core/models/auth.models';
@@ -47,8 +47,9 @@ import { AuthService } from '../../core/services/auth.service';
           </div>
 
           <div class="af-field">
-            <label for="password">Mot de passe (min. 6 caractères)</label>
-            <input id="password" name="password" type="password" [(ngModel)]="password" required minlength="6" />
+            <label for="password">Mot de passe (8 à 72 caractères, 72 octets UTF-8 maximum)</label>
+            <input id="password" name="password" type="password" [(ngModel)]="password" required minlength="8" maxlength="72" autocomplete="new-password" />
+            <small>Utilisez une phrase facile à retenir, mais difficile à deviner.</small>
           </div>
 
           <button type="submit" class="af-btn af-btn-primary full-width" [disabled]="loading()">
@@ -62,6 +63,7 @@ import { AuthService } from '../../core/services/auth.service';
       </div>
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .auth-page {
       min-height: 100vh;
@@ -91,6 +93,15 @@ export class RegisterComponent {
 
   submit(): void {
     this.error.set(null);
+    if (this.password.length < 8 || this.password.length > 72) {
+      this.error.set('Le mot de passe doit contenir entre 8 et 72 caractères.');
+      return;
+    }
+    if (new TextEncoder().encode(this.password).length > 72) {
+      this.error.set('Le mot de passe ne doit pas dépasser 72 octets en UTF-8.');
+      return;
+    }
+
     this.loading.set(true);
     this.auth.register({
       workshopName: this.workshopName,

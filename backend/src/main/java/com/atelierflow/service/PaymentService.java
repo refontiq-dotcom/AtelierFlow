@@ -44,8 +44,18 @@ public class PaymentService {
         UUID workshopId = TenantContext.requireWorkshopId();
         UUID userId = TenantContext.requireUserId();
 
-        Order order = orderRepository.findByIdAndWorkshopIdAndDeletedAtIsNull(orderId, workshopId)
+        Order order = orderRepository.findByIdAndWorkshopIdAndDeletedAtIsNullForUpdate(orderId, workshopId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commande introuvable"));
+
+        if (req.id() != null && paymentRepository.existsById(req.id())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Identifiant de paiement déjà utilisé");
+        }
+
+        long paidSoFar = paymentRepository.sumPaidByOrder(workshopId, orderId);
+        long remainingBalance = Math.max(0, order.getAgreedPrice() - paidSoFar);
+        if (req.amount() > remainingBalance) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le paiement dépasse le solde restant de la commande");
+        }
 
         Payment payment = new Payment();
         payment.setId(req.id());

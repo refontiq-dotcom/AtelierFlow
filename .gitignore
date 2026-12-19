@@ -35,5 +35,15 @@ target/
 uploads/
 backups/
 
+# Test artifacts
+playwright-report/
+test-results/
+frontend/playwright-report/
+frontend/test-results/
+
+# Local diagnostics
+m2.txt
+ping.txt
+
 # Tools
 .tools/

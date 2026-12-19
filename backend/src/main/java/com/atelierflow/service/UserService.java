@@ -13,6 +13,7 @@ import com.atelierflow.dto.WorkshopDtos.UserResponse;
 import com.atelierflow.repository.UserRepository;
 import com.atelierflow.repository.WorkshopRepository;
 import com.atelierflow.security.TenantContext;
+import com.atelierflow.security.PasswordPolicy;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -53,6 +54,7 @@ public class UserService {
 
     @Transactional
     public UserResponse createUser(CreateUserRequest req) {
+        PasswordPolicy.validate(req.password());
         UUID workshopId = TenantContext.requireWorkshopId();
         UUID actorId = TenantContext.requireUserId();
 

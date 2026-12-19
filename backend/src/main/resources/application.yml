@@ -1,10 +1,21 @@
+server:
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+    include-exception: false
+
 spring:
   application:
     name: atelierflow-backend
+  servlet:
+    multipart:
+      max-file-size: 8MB
+      max-request-size: 9MB
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/atelierflow}
-    username: ${SPRING_DATASOURCE_USERNAME:atelierflow}
-    password: ${SPRING_DATASOURCE_PASSWORD:atelierflow_dev_pwd}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
   jpa:
     hibernate:
       ddl-auto: validate
@@ -18,10 +29,11 @@ spring:
 
 atelierflow:
   jwt:
-    secret: ${ATELIERFLOW_JWT_SECRET:change-me-in-production-use-at-least-64-chars-random-secret-key-2026}
+    # No fallback: the application must receive a unique secret from its environment.
+    secret: ${ATELIERFLOW_JWT_SECRET}
     access-expiration-ms: 900000       # 15 minutes
     refresh-expiration-ms: 2592000000  # 30 jours (pratique pour mobile offline)
   storage:
     upload-dir: ${ATELIERFLOW_UPLOAD_DIR:./uploads}
   cors:
-    allowed-origins: ${ATELIERFLOW_CORS_ORIGINS:http://localhost:4200,capacitor://localhost,http://localhost}
+    allowed-origins: ${ATELIERFLOW_CORS_ORIGINS:http://localhost:4200,capacitor://localhost,https://localhost,http://localhost}

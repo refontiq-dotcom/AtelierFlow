@@ -35,7 +35,7 @@ public final class WorkshopDtos {
             @NotBlank @Size(max = 150) String fullName,
             @NotBlank @Size(max = 40) String phone,
             @Email @Size(max = 180) String email,
-            @NotBlank @Size(min = 6, max = 100) String password,
+            @NotBlank @Size(min = 8, max = 72, message = "Le mot de passe doit contenir entre 8 et 72 caractères") String password,
             @NotNull RoleCode role,
             UiMode preferredUiMode
     ) {}

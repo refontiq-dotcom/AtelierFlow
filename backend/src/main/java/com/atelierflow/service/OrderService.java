@@ -65,9 +65,16 @@ public class OrderService {
         UUID workshopId = TenantContext.requireWorkshopId();
         UUID userId = TenantContext.requireUserId();
 
+        if (req.initialDeposit() != null && req.initialDeposit() > req.agreedPrice()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "L'acompte initial ne peut pas dépasser le prix convenu");
+        }
+
         Customer customer = customerRepository.findByIdAndWorkshopIdAndDeletedAtIsNull(req.customerId(), workshopId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Client introuvable"));
 
+        if (req.id() != null && orderRepository.existsById(req.id())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Identifiant de commande déjà utilisé");
+        }
         Order order = new Order();
         order.setId(req.id());
         order.setWorkshopId(workshopId);
@@ -102,6 +109,9 @@ public class OrderService {
                 if (itemReq.measurementProfileId() != null) {
                     MeasurementProfile profile = profileRepository.findByIdAndWorkshopIdAndDeletedAtIsNull(itemReq.measurementProfileId(), workshopId)
                             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Profil de mensurations introuvable"));
+                    if (!profile.getCustomer().getId().equals(customer.getId())) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le profil de mensurations ne correspond pas au client de la commande");
+                    }
                     item.setMeasurementProfile(profile);
                 }
                 order.getItems().add(item);

@@ -6,6 +6,8 @@ import com.atelierflow.dto.AtelierDtos.AppointmentRequest;
 import com.atelierflow.dto.AtelierDtos.AppointmentResponse;
 import com.atelierflow.repository.AppointmentRepository;
 import com.atelierflow.repository.CustomerRepository;
+import com.atelierflow.repository.OrderRepository;
+import com.atelierflow.domain.Order;
 import com.atelierflow.security.TenantContext;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -21,10 +23,12 @@ public class CalendarService {
 
     private final AppointmentRepository appointmentRepository;
     private final CustomerRepository customerRepository;
+    private final OrderRepository orderRepository;
 
-    public CalendarService(AppointmentRepository appointmentRepository, CustomerRepository customerRepository) {
+    public CalendarService(AppointmentRepository appointmentRepository, CustomerRepository customerRepository, OrderRepository orderRepository) {
         this.appointmentRepository = appointmentRepository;
         this.customerRepository = customerRepository;
+        this.orderRepository = orderRepository;
     }
 
     @Transactional(readOnly = true)
@@ -61,6 +65,17 @@ public class CalendarService {
         Customer customer = customerRepository.findByIdAndWorkshopIdAndDeletedAtIsNull(req.customerId(), workshopId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Client introuvable"));
 
+        if (req.orderId() != null) {
+            Order order = orderRepository.findByIdAndWorkshopIdAndDeletedAtIsNull(req.orderId(), workshopId)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commande introuvable"));
+            if (!order.getCustomer().getId().equals(customer.getId())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La commande ne correspond pas au client du rendez-vous");
+            }
+        }
+
+        if (idHint != null && appointmentRepository.existsById(idHint)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Identifiant de rendez-vous déjà utilisé");
+        }
         Appointment appt = new Appointment();
         if (idHint != null) {
             appt.setId(idHint);

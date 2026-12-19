@@ -1,4 +1,4 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { RoleCode } from '../../core/models/auth.models';
@@ -16,6 +16,7 @@ import { AtelierService, TeamMember } from '../../core/services/atelier.service'
       </div>
 
       @if (showForm()) {
+        @if (createError()) { <div class="af-alert-error">{{ createError() }}</div> }
         <form class="af-card" (ngSubmit)="createMember()">
           <div class="grid-2">
             <div class="af-field"><label>Nom complet *</label><input name="fullName" [(ngModel)]="fullName" required /></div>
@@ -29,7 +30,7 @@ import { AtelierService, TeamMember } from '../../core/services/atelier.service'
                 <option value="VIEWER">Consultation seule</option>
               </select>
             </div>
-            <div class="af-field"><label>Mot de passe *</label><input type="password" name="password" [(ngModel)]="password" minlength="6" required /></div>
+            <div class="af-field"><label>Mot de passe (8 à 72 caractères) *</label><input type="password" name="password" [(ngModel)]="password" minlength="8" maxlength="72" required /></div>
           </div>
           <button type="submit" class="af-btn af-btn-primary">Enregistrer l'employé</button>
         </form>
@@ -48,6 +49,7 @@ import { AtelierService, TeamMember } from '../../core/services/atelier.service'
       </div>
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .page { max-width: 1080px; margin: 0 auto; padding: 1rem; display: flex; flex-direction: column; gap: 1rem; }
     .page-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; h1 { margin: 0; color: var(--af-primary); } }
@@ -65,6 +67,7 @@ export class TeamComponent implements OnInit {
   fullName = '';
   phone = '';
   password = '';
+  createError = signal<string | null>(null);
   role: RoleCode = 'TAILOR';
 
   constructor(private readonly atelier: AtelierService) {}
@@ -88,6 +91,15 @@ export class TeamComponent implements OnInit {
   }
 
   createMember(): void {
+    this.createError.set(null);
+    if (this.password.length < 8 || this.password.length > 72) {
+      this.createError.set('Le mot de passe doit contenir entre 8 et 72 caractères.');
+      return;
+    }
+    if (new TextEncoder().encode(this.password).length > 72) {
+      this.createError.set('Le mot de passe ne doit pas dépasser 72 octets en UTF-8.');
+      return;
+    }
     this.atelier.createTeamMember({ fullName: this.fullName, phone: this.phone, password: this.password, role: this.role })
       .subscribe(() => {
         this.fullName = '';

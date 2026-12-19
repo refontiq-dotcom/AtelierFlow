@@ -11,6 +11,7 @@ import com.atelierflow.repository.UserRepository;
 import com.atelierflow.repository.WorkshopRepository;
 import com.atelierflow.security.AtelierUserDetails;
 import com.atelierflow.security.JwtService;
+import com.atelierflow.security.PasswordPolicy;
 import com.atelierflow.security.TenantContext;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -52,6 +53,7 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(RegisterRequest req) {
+        PasswordPolicy.validate(req.password());
         if (userRepository.existsByPhone(req.phone().trim())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ce numéro de téléphone est déjà utilisé");
         }
@@ -99,10 +101,10 @@ public class AuthService {
         return issueTokens(user, user.getWorkshop());
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = ResponseStatusException.class)
     public AuthResponse refresh(RefreshRequest req) {
         String hash = jwtService.hashToken(req.refreshToken());
-        RefreshToken stored = refreshTokenRepository.findByTokenHashAndRevokedFalse(hash)
+        RefreshToken stored = refreshTokenRepository.findActiveTokenForUpdate(hash)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token invalide"));
 
         if (stored.getExpiresAt().isBefore(Instant.now())) {
@@ -115,13 +117,16 @@ public class AuthService {
         refreshTokenRepository.save(stored);
 
         User user = stored.getUser();
+        if (!user.isActive() || user.getDeletedAt() != null || !user.getWorkshop().isActive()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Compte désactivé, veuillez contacter le propriétaire de l'atelier");
+        }
         return issueTokens(user, user.getWorkshop());
     }
 
     @Transactional
     public void logout(RefreshRequest req) {
         String hash = jwtService.hashToken(req.refreshToken());
-        refreshTokenRepository.findByTokenHashAndRevokedFalse(hash).ifPresent(token -> {
+        refreshTokenRepository.findActiveTokenForUpdate(hash).ifPresent(token -> {
             token.setRevoked(true);
             refreshTokenRepository.save(token);
         });
@@ -159,7 +164,8 @@ public class AuthService {
                 user.getEmail(),
                 user.getRole(),
                 user.getPreferredUiMode(),
-                workshop.getCurrency()
+                workshop.getCurrency(),
+                workshop.getTimezone()
         );
     }
 }

@@ -90,6 +90,15 @@ public class DashboardReportService {
         );
     }
 
+    private String csvCell(String value) {
+        String safe = value == null ? "" : value.replace("\r", " ").replace("\n", " ").replace("\t", " ");
+        String trimmed = safe.stripLeading();
+        if (!trimmed.isEmpty() && "=+-@".indexOf(trimmed.charAt(0)) >= 0) {
+            safe = "'" + safe;
+        }
+        return "\"" + safe.replace("\"", "\"\"") + "\"";
+    }
+
     @Transactional(readOnly = true)
     public String exportOrdersCsv() {
         UUID workshopId = TenantContext.requireWorkshopId();
@@ -98,13 +107,13 @@ public class DashboardReportService {
         for (Order o : orders) {
             long paid = paymentRepository.sumPaidByOrder(workshopId, o.getId());
             long remaining = Math.max(0, o.getAgreedPrice() - paid);
-            sb.append(o.getOrderNumber()).append(';')
-              .append(o.getCustomer().getFullName().replace(';', ',')).append(';')
-              .append(o.getStatus()).append(';')
-              .append(o.getAgreedPrice()).append(';')
-              .append(paid).append(';')
-              .append(remaining).append(';')
-              .append(o.getDueDate() != null ? o.getDueDate() : "").append('\n');
+            sb.append(csvCell(o.getOrderNumber())).append(';')
+              .append(csvCell(o.getCustomer().getFullName())).append(';')
+              .append(csvCell(o.getStatus().name())).append(';')
+              .append(csvCell(Long.toString(o.getAgreedPrice()))).append(';')
+              .append(csvCell(Long.toString(paid))).append(';')
+              .append(csvCell(Long.toString(remaining))).append(';')
+              .append(csvCell(o.getDueDate() != null ? o.getDueDate().toString() : "")).append('\n');
         }
         return sb.toString();
     }

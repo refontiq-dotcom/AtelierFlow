@@ -49,7 +49,10 @@ public class AttachmentController {
         };
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(media))
-                .header(HttpHeaders.CACHE_CONTROL, "max-age=31536000, public")
+                .header(HttpHeaders.CACHE_CONTROL, "private, no-store, no-cache, must-revalidate, max-age=0")
+                .header("X-Content-Type-Options", "nosniff")
+                .header(HttpHeaders.PRAGMA, "no-cache")
+                .header(HttpHeaders.EXPIRES, "0")
                 .body(resource);
     }
 

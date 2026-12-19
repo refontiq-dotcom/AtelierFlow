@@ -55,6 +55,9 @@ public class MeasurementService {
         Customer customer = customerRepository.findByIdAndWorkshopIdAndDeletedAtIsNull(customerId, workshopId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Client introuvable"));
 
+        if (req.id() != null && profileRepository.existsById(req.id())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Identifiant de mensurations déjà utilisé");
+        }
         MeasurementProfile profile = new MeasurementProfile();
         profile.setId(req.id());
         profile.setWorkshopId(workshopId);
