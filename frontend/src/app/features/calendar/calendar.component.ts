@@ -287,9 +287,13 @@ export class CalendarComponent implements OnInit {
       this.ops.searchCustomers().subscribe({
         next: (list) => {
           this.customers.set(list);
-        }
+        },
+        error: () => {}
       });
-      this.ops.listOrders().subscribe({ next: (list) => this.orders.set(list) });
+      this.ops.listOrders().subscribe({
+        next: (list) => this.orders.set(list),
+        error: () => {}
+      });
       this.ops.listAppointments().subscribe({
         next: (list) => {
           this.appointments.set(list);
