@@ -121,7 +121,7 @@ public class AuthService {
     @Transactional
     public void logout(RefreshRequest req) {
         String hash = jwtService.hashToken(req.refreshToken());
-        refreshTokenRepository.findByTokenHashAndRevokedFalse(hash).ifPresent(token -> {
+        refreshTokenRepository.findActiveTokenForUpdate(hash).ifPresent(token -> {
             token.setRevoked(true);
             refreshTokenRepository.save(token);
         });
