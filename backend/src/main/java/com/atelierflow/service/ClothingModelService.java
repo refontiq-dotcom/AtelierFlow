@@ -35,6 +35,9 @@ public class ClothingModelService {
     @Transactional
     public ClothingModelResponse create(ClothingModelRequest req) {
         UUID workshopId = TenantContext.requireWorkshopId();
+        if (req.id() != null && modelRepository.existsById(req.id())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Identifiant de modèle déjà utilisé");
+        }
         ClothingModel model = new ClothingModel();
         model.setId(req.id());
         model.setWorkshopId(workshopId);
