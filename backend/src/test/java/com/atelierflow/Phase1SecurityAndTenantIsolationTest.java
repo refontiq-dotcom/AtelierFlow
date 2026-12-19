@@ -491,4 +491,26 @@ class Phase1SecurityAndTenantIsolationTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void syncRejectsBatchesLargerThanOneHundredOperations() throws Exception {
+        AuthResponse atelier = registerWorkshop("Atelier Limite Sync", "Awa Limite", "+22507000961");
+        java.util.List<java.util.Map<String, Object>> operations = new java.util.ArrayList<>();
+        for (int i = 0; i < 101; i++) {
+            operations.add(java.util.Map.of(
+                    "operationId", java.util.UUID.randomUUID(),
+                    "entityType", "CUSTOMER",
+                    "entityId", java.util.UUID.randomUUID(),
+                    "action", "DELETE",
+                    "clientTimestamp", "2026-12-19T12:00:00Z",
+                    "payload", java.util.Map.of()
+            ));
+        }
+
+        mockMvc.perform(post("/api/v1/sync/push")
+                        .header("Authorization", "Bearer " + atelier.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(operations)))
+                .andExpect(status().isBadRequest());
+    }
+
 }
