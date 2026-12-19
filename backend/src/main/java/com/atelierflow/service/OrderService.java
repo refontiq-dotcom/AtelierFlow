@@ -105,6 +105,9 @@ public class OrderService {
                 if (itemReq.measurementProfileId() != null) {
                     MeasurementProfile profile = profileRepository.findByIdAndWorkshopIdAndDeletedAtIsNull(itemReq.measurementProfileId(), workshopId)
                             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Profil de mensurations introuvable"));
+                    if (!profile.getCustomer().getId().equals(customer.getId())) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le profil de mensurations ne correspond pas au client de la commande");
+                    }
                     item.setMeasurementProfile(profile);
                 }
                 order.getItems().add(item);
