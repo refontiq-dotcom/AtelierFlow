@@ -184,6 +184,7 @@ export class MeasurementsComponent implements OnInit {
       this.customers.set(list);
       if (paramId) {
         this.onCustomerChange(paramId);
+        this.showForm.set(true);
       }
     });
     this.applyPreset(this.garmentType);
