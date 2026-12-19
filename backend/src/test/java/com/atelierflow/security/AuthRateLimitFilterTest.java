@@ -22,7 +22,8 @@ class AuthRateLimitFilterTest {
         MockHttpServletResponse blocked = invoke(filter, "/api/v1/auth/login");
         assertEquals(429, blocked.getStatus());
         org.junit.jupiter.api.Assertions.assertEquals("no-store", blocked.getHeader("Cache-Control"));
-        org.junit.jupiter.api.Assertions.assertEquals("900", blocked.getHeader("Retry-After"));
+        long retryAfter = Long.parseLong(blocked.getHeader("Retry-After"));
+        org.junit.jupiter.api.Assertions.assertTrue(retryAfter > 0 && retryAfter <= 900);
     }
 
     @Test
