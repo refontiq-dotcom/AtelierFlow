@@ -27,8 +27,11 @@ import { PhotoUploadService } from '../../core/services/photo-upload.service';
       @if (createdOrder()) {
         <section class="af-card order-success">
           <h2>Commande enregistrée</h2>
-          <p>La commande est ajoutée à votre atelier. Vous pouvez suivre sa confection et enregistrer les paiements directement depuis sa fiche.</p>
-          <button type="button" class="af-btn af-btn-primary" (click)="createdOrder.set(false)">Continuer</button>
+          <p>La commande est ajoutée à votre atelier. Vous pouvez maintenant programmer un essayage ou suivre la confection.</p>
+          <div class="success-actions">
+            <a class="af-btn af-btn-primary" [routerLink]="['/calendar']" [queryParams]="{ customerId: createdOrderContext()?.customerId, orderId: createdOrderContext()?.orderId }">Planifier un essayage</a>
+            <button type="button" class="af-btn af-btn-outline" (click)="createdOrderContext.set(null); createdOrder.set(false)">Continuer</button>
+          </div>
         </section>
       }
 
@@ -174,6 +177,7 @@ import { PhotoUploadService } from '../../core/services/photo-upload.service';
     .field-hint { color:var(--af-text-muted); font-size:.82rem; }
     .order-success h2 { margin:0 0 .35rem; color:var(--af-primary); }
     .order-success p { color:var(--af-text-muted); }
+    .success-actions { display:flex; flex-wrap:wrap; gap:.6rem; }
     .order-actions { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; }
     .status-select { min-height: 48px; border: 1.5px solid var(--af-border); border-radius: 10px; padding: 0.5rem 0.75rem; font-size: 0.95rem; font-weight: 600; }
     .pay-box {
@@ -189,6 +193,7 @@ export class OrdersComponent implements OnInit {
   customers = signal<Customer[]>([]);
   showForm = signal(false);
   createdOrder = signal(false);
+  createdOrderContext = signal<{ customerId: string; orderId: string } | null>(null);
   payingOrderId = signal<string | null>(null);
 
   allStatuses = Object.keys(ORDER_STATUS_LABELS) as OrderStatus[];
@@ -276,7 +281,8 @@ export class OrdersComponent implements OnInit {
         referencePhotoUrl,
         items: [{ garmentLabel: this.garmentLabel.trim() || 'Tenue sur mesure', quantity: 1, unitPrice: this.agreedPrice ?? 0 }]
       })
-      .subscribe(() => {
+      .subscribe((order) => {
+        this.createdOrderContext.set({ customerId: order.customerId, orderId: order.id });
         this.customerId = '';
         this.garmentLabel = '';
         this.agreedPrice = 0;
