@@ -29,7 +29,7 @@ services:
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-atelierflow}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-atelierflow}
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-atelierflow_dev_pwd}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD in your .env file}
       ATELIERFLOW_JWT_SECRET: ${ATELIERFLOW_JWT_SECRET:?Define ATELIERFLOW_JWT_SECRET in your .env file}
       ATELIERFLOW_UPLOAD_DIR: /app/uploads
     ports:
