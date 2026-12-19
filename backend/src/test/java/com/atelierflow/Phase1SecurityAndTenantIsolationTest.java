@@ -46,6 +46,44 @@ class Phase1SecurityAndTenantIsolationTest {
     }
 
     @Test
+    void anotherWorkshopCannotReuseExistingCustomerId() throws Exception {
+        AuthResponse atelierA = registerWorkshop("Atelier Identifiant A", "Awa A", "+22507000101");
+        AuthResponse atelierB = registerWorkshop("Atelier Identifiant B", "Awa B", "+22507000102");
+
+        java.util.UUID customerId = java.util.UUID.randomUUID();
+        var customerA = new com.atelierflow.dto.OperationDtos.CustomerRequest(
+                customerId, "Client Atelier A", "+22501000101", "Cocody", null, null
+        );
+
+        mockMvc.perform(post("/api/v1/customers")
+                        .header("Authorization", "Bearer " + atelierA.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(customerA)))
+                .andExpect(status().isCreated());
+
+        var attemptedReuse = new com.atelierflow.dto.OperationDtos.CustomerRequest(
+                customerId, "Client injecté Atelier B", "+22501000102", "Yopougon", null, null
+        );
+
+        mockMvc.perform(post("/api/v1/customers")
+                        .header("Authorization", "Bearer " + atelierB.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(attemptedReuse)))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(get("/api/v1/customers")
+                        .header("Authorization", "Bearer " + atelierA.accessToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].fullName").value("Client Atelier A"));
+
+        mockMvc.perform(get("/api/v1/customers")
+                        .header("Authorization", "Bearer " + atelierB.accessToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
     void multiTenantIsolationAndRbacAreEnforced() throws Exception {
         AuthResponse atelierA = registerWorkshop("Atelier A", "Kouassi A", "+22507000001");
         AuthResponse atelierB = registerWorkshop("Atelier B", "Konan B", "+22507000002");
