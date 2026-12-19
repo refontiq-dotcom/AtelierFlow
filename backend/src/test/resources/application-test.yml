@@ -10,3 +10,8 @@ spring:
   flyway:
     enabled: true
     locations: classpath:db/migration
+
+# Non-production key used only by the automated test profile.
+atelierflow:
+  jwt:
+    secret: "atelierflow-test-only-secret-not-for-production-0123456789-abcdef"
