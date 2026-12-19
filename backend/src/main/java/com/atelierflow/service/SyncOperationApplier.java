@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 /**
@@ -23,6 +24,8 @@ import java.util.UUID;
  */
 @Service
 public class SyncOperationApplier {
+
+    private static final int MAX_OPERATION_PAYLOAD_BYTES = 64 * 1024;
 
     private final SyncOperationRepository syncRepository;
     private final CustomerService customerService;
@@ -58,6 +61,9 @@ public class SyncOperationApplier {
 
     /** Applique une opération ; @return le résultat APPLIED / ALREADY_APPLIED / ERROR. */
     public SyncService.PushResultDto apply(SyncService.PushOperationDto op, UUID workshopId, UUID userId) {
+        if (op.payload() == null || op.payload().toString().getBytes(StandardCharsets.UTF_8).length > MAX_OPERATION_PAYLOAD_BYTES) {
+            return new SyncService.PushResultDto(op.operationId(), "ERROR", "Charge utile absente ou supérieure à 64 Ko");
+        }
         if (syncRepository.existsByOperationIdAndWorkshopId(op.operationId(), workshopId)) {
             return new SyncService.PushResultDto(op.operationId(), "ALREADY_APPLIED", "Opération déjà traitée");
         }
