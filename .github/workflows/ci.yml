@@ -74,7 +74,7 @@ jobs:
         working-directory: frontend/android
         run: gradle assembleDebug --no-daemon -q
       - name: Upload APK
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: atelierflow-android-debug
           path: frontend/android/app/build/outputs/apk/debug/app-debug.apk
