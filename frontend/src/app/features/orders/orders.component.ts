@@ -50,13 +50,12 @@ import { PhotoUploadService } from '../../core/services/photo-upload.service';
               </select>
             </div>
             <div class="af-field">
-              <label>Vêtement à confectionner</label>
-              <input name="garmentLabel" [(ngModel)]="garmentLabel" placeholder="Par défaut : Tenue sur mesure" />
-              <small class="field-hint">Vous pourrez préciser le modèle plus tard.</small>
+              <label>Vêtement à confectionner *</label>
+              <input name="garmentLabel" [(ngModel)]="garmentLabel" placeholder="Ex. : Robe de cérémonie" required />
             </div>
             <div class="af-field">
-              <label>Prix convenu (FCFA) — facultatif</label>
-              <input type="number" name="agreedPrice" [(ngModel)]="agreedPrice" min="0" placeholder="À définir plus tard" />
+              <label>Prix convenu (FCFA) *</label>
+              <input type="number" name="agreedPrice" [(ngModel)]="agreedPrice" min="0" required />
             </div>
             <div class="af-field">
               <label>Acompte reçu (FCFA) — facultatif</label>
@@ -175,7 +174,6 @@ import { PhotoUploadService } from '../../core/services/photo-upload.service';
     .paid { color: var(--af-success); }
     .rest { color: var(--af-warning); &.zero { color: var(--af-success); } }
     .due { color: var(--af-text-muted); font-size: 0.92rem; margin-bottom: 0.75rem; }
-    .field-hint { color:var(--af-text-muted); font-size:.82rem; }
     .order-success h2 { margin:0 0 .35rem; color:var(--af-primary); }
     .order-success p { color:var(--af-text-muted); }
     .success-actions { display:flex; flex-wrap:wrap; gap:.6rem; }
@@ -250,7 +248,7 @@ export class OrdersComponent implements OnInit {
 
   async createOrder(): Promise<void> {
     this.error.set(null);
-    if (!this.customerId) return;
+    if (!this.customerId || !this.garmentLabel.trim() || this.agreedPrice === null) return;
     if ((this.initialDeposit ?? 0) > (this.agreedPrice ?? 0)) {
       this.error.set('Renseignez un prix convenu au moins égal à l’acompte reçu.');
       return;
@@ -286,7 +284,7 @@ export class OrdersComponent implements OnInit {
         depositMethod: this.depositMethod,
         dueDate: this.dueDate || undefined,
         referencePhotoUrl,
-        items: [{ garmentLabel: this.garmentLabel.trim() || 'Tenue sur mesure', quantity: 1, unitPrice: this.agreedPrice ?? 0 }]
+        items: [{ garmentLabel: this.garmentLabel.trim(), quantity: 1, unitPrice: this.agreedPrice ?? 0 }]
       })
       .subscribe({
         next: (order) => {
