@@ -34,7 +34,7 @@ public class CloudinaryAttachmentStorage implements AttachmentStorage {
     public String store(byte[] content, UUID workshopId, UUID attachmentId, String extension) throws java.io.IOException {
         String publicId = "atelierflow/" + workshopId + "/" + attachmentId;
         try {
-            cloudinary.uploader().upload(content, ObjectUtils.asMap(
+            Map<?, ?> uploaded = cloudinary.uploader().upload(content, ObjectUtils.asMap(
                     "resource_type", "image",
                     "type", "authenticated",
                     "public_id", publicId,
@@ -43,7 +43,10 @@ public class CloudinaryAttachmentStorage implements AttachmentStorage {
                     "use_filename", false,
                     "context", "workshop_id=" + workshopId
             ));
-            return PREFIX + publicId + ":" + extension.substring(1);
+            Object uploadedFormat = uploaded.get("format");
+            String format = uploadedFormat instanceof String value && !value.isBlank()
+                    ? value : extension.substring(1);
+            return PREFIX + publicId + ":" + format;
         } catch (Exception e) {
             throw new java.io.IOException("Cloudinary upload failed", e);
         }
