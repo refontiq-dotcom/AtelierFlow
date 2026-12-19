@@ -1,5 +1,8 @@
 name: AtelierFlow CI
 
+permissions:
+  contents: write
+
 on:
   push:
     branches: [ main, master ]
@@ -69,3 +72,42 @@ jobs:
         with:
           name: atelierflow-android-debug
           path: frontend/android/app/build/outputs/apk/debug/app-debug.apk
+
+  angular-upgrade:
+    if: github.head_ref == 'fix/security-hardening'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.15.0'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Upgrade Angular one major at a time
+        working-directory: frontend
+        run: |
+          set -euo pipefail
+          if grep -q '"@angular/core": "\\^22' package.json; then
+            echo "Angular 22 already installed; no migration needed."
+            exit 0
+          fi
+          npm ci
+          npx --yes --package=@angular/cli@20 ng update @angular/core@20 @angular/cli@20
+          npm run build
+          npx ng update @angular/core@21 @angular/cli@21
+          npm run build
+          npx ng update @angular/core@22 @angular/cli@22
+          npm run build
+          npm audit --audit-level=high || true
+      - name: Commit Angular migration
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add frontend
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(frontend): upgrade Angular 19 to 22"
+            git push origin HEAD:${{ github.head_ref }}
+          fi
