@@ -6,6 +6,8 @@ import com.atelierflow.dto.AtelierDtos.UpdateAppointmentStatusRequest;
 import com.atelierflow.dto.OperationDtos.*;
 import com.atelierflow.repository.SyncOperationRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -25,6 +27,7 @@ import java.util.UUID;
 @Service
 public class SyncOperationApplier {
 
+    private static final Logger log = LoggerFactory.getLogger(SyncOperationApplier.class);
     private static final int MAX_OPERATION_PAYLOAD_BYTES = 64 * 1024;
 
     private final SyncOperationRepository syncRepository;
@@ -83,10 +86,11 @@ public class SyncOperationApplier {
             });
             return new SyncService.PushResultDto(op.operationId(), "APPLIED", null);
         } catch (Exception ex) {
+            log.warn("Échec de synchronisation pour l'opération {}", op.operationId(), ex);
             // L'erreur est contenue à cette opération : la transaction dédiée est
             // annulée, le reste du lot continue (et la transaction du lot non plus
             // n'est pas marquée rollback-only).
-            return new SyncService.PushResultDto(op.operationId(), "ERROR", ex.getMessage());
+            return new SyncService.PushResultDto(op.operationId(), "ERROR", "Opération invalide ou impossible à appliquer");
         }
     }
 
