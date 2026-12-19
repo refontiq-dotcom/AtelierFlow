@@ -159,7 +159,8 @@ public class AuthService {
                 user.getEmail(),
                 user.getRole(),
                 user.getPreferredUiMode(),
-                workshop.getCurrency()
+                workshop.getCurrency(),
+                workshop.getTimezone()
         );
     }
 }
