@@ -1,5 +1,6 @@
 package com.atelierflow.web;
 
+import jakarta.validation.ConstraintViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -28,6 +29,15 @@ public class GlobalExceptionHandler {
                 "status", 400,
                 "error", "Validation invalide",
                 "fields", fields
+        ));
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<Map<String, Object>> handleConstraintViolation(ConstraintViolationException ex) {
+        return ResponseEntity.badRequest().body(Map.of(
+                "timestamp", Instant.now().toString(),
+                "status", 400,
+                "error", "Paramètres de requête invalides"
         ));
     }
 
