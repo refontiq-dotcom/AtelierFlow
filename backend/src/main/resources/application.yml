@@ -36,4 +36,4 @@ atelierflow:
   storage:
     upload-dir: ${ATELIERFLOW_UPLOAD_DIR:./uploads}
   cors:
-    allowed-origins: ${ATELIERFLOW_CORS_ORIGINS:http://localhost:4200,capacitor://localhost,http://localhost}
+    allowed-origins: ${ATELIERFLOW_CORS_ORIGINS:http://localhost:4200,capacitor://localhost,https://localhost,http://localhost}
