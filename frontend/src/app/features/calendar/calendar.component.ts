@@ -241,7 +241,7 @@ export class CalendarComponent implements OnInit {
     void this.loadData();
   }
 
-  /** Charge d'abord depuis IndexedDB (affichage instantané), puis depuis l'API si nécessaire. */
+  /** Affiche d'abord le cache local, puis actualise les clients et commandes depuis l'API. */
   private async loadData(): Promise<void> {
     this.loading.set(true);
     try {
@@ -257,14 +257,16 @@ export class CalendarComponent implements OnInit {
       this.ops.searchCustomers().subscribe({
         next: (list) => {
           this.customers.set(list);
-          void this.offlineDb.db.customers.bulkPut(list);
-        }
+          void this.offlineDb.db.customers.bulkPut(list).catch(() => {});
+        },
+        error: () => {}
       });
       this.ops.listOrders().subscribe({
         next: (list) => {
           this.orders.set(list);
-          void this.offlineDb.db.orders.bulkPut(list);
-        }
+          void this.offlineDb.db.orders.bulkPut(list).catch(() => {});
+        },
+        error: () => {}
       });
 
       if (localAppointments.length > 0) {
