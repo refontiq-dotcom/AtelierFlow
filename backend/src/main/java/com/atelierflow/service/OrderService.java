@@ -65,6 +65,10 @@ public class OrderService {
         UUID workshopId = TenantContext.requireWorkshopId();
         UUID userId = TenantContext.requireUserId();
 
+        if (req.initialDeposit() != null && req.initialDeposit() > req.agreedPrice()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "L'acompte initial ne peut pas dépasser le prix convenu");
+        }
+
         Customer customer = customerRepository.findByIdAndWorkshopIdAndDeletedAtIsNull(req.customerId(), workshopId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Client introuvable"));
 
