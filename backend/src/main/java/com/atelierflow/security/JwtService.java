@@ -55,6 +55,8 @@ public class JwtService {
     public Claims parseClaims(String token) {
         return Jwts.parser()
                 .verifyWith(signingKey)
+                // AtelierFlow uses signed JWTs only; reject compressed JWT payloads to avoid decompression DoS.
+                .zip().clear().and()
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
