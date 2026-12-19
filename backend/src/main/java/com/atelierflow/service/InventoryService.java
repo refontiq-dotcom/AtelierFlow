@@ -6,6 +6,8 @@ import com.atelierflow.domain.StockMovement;
 import com.atelierflow.dto.AtelierDtos.*;
 import com.atelierflow.repository.InventoryItemRepository;
 import com.atelierflow.repository.StockMovementRepository;
+import com.atelierflow.repository.OrderRepository;
+import com.atelierflow.domain.Order;
 import com.atelierflow.security.TenantContext;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -21,10 +23,12 @@ public class InventoryService {
 
     private final InventoryItemRepository itemRepository;
     private final StockMovementRepository movementRepository;
+    private final OrderRepository orderRepository;
 
-    public InventoryService(InventoryItemRepository itemRepository, StockMovementRepository movementRepository) {
+    public InventoryService(InventoryItemRepository itemRepository, StockMovementRepository movementRepository, OrderRepository orderRepository) {
         this.itemRepository = itemRepository;
         this.movementRepository = movementRepository;
+        this.orderRepository = orderRepository;
     }
 
     @Transactional(readOnly = true)
@@ -56,6 +60,11 @@ public class InventoryService {
 
         InventoryItem item = itemRepository.findByIdAndWorkshopIdAndDeletedAtIsNull(itemId, workshopId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Article en stock introuvable"));
+
+        if (req.orderId() != null) {
+            orderRepository.findByIdAndWorkshopIdAndDeletedAtIsNull(req.orderId(), workshopId)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commande introuvable"));
+        }
 
         BigDecimal updatedQty = req.movementType() == MovementType.IN
                 ? item.getQuantity().add(req.quantity())
