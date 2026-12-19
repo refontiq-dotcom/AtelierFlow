@@ -446,4 +446,24 @@ class Phase1SecurityAndTenantIsolationTest {
                 .andExpect(jsonPath("$.workshopName").value("Atelier Paramètres mis à jour"));
     }
 
+    @Test
+    void unsupportedOfflineSyncActionIsRejectedInsteadOfMarkedApplied() throws Exception {
+        AuthResponse atelier = registerWorkshop("Atelier Sync Action", "Awa Sync", "+22507000981");
+        var operation = java.util.Map.of(
+                "operationId", java.util.UUID.randomUUID(),
+                "entityType", "CUSTOMER",
+                "entityId", java.util.UUID.randomUUID(),
+                "action", "DELETE",
+                "clientTimestamp", "2026-12-19T12:00:00Z",
+                "payload", java.util.Map.of()
+        );
+
+        mockMvc.perform(post("/api/v1/sync/push")
+                        .header("Authorization", "Bearer " + atelier.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(java.util.List.of(operation))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].status").value("ERROR"));
+    }
+
 }
