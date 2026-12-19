@@ -75,7 +75,7 @@ class AttachmentServiceTest {
         );
 
         assertThrows(ResponseStatusException.class,
-                () -> service.upload(file, "CUSTOMER", UUID.randomUUID(), "photo\\nforged.jpg"));
+                () -> service.upload(file, "CUSTOMER", UUID.randomUUID(), "photo\nforged.jpg"));
         verifyNoInteractions(repository);
     }
 }
