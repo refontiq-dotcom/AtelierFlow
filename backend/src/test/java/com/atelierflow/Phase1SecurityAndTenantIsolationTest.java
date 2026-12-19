@@ -328,7 +328,6 @@ class Phase1SecurityAndTenantIsolationTest {
         java.util.UUID operationIdA = java.util.UUID.randomUUID();
         var payloadA = java.util.Map.of(
                 "customerId", customerIdA,
-                "orderId", (Object) null,
                 "title", "Essayage atelier A",
                 "scheduledAt", "2026-12-20T10:00:00Z",
                 "notes", "Rendez-vous privé A"
