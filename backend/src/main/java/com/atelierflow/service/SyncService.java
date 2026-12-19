@@ -4,6 +4,9 @@ import com.atelierflow.dto.AtelierDtos.AppointmentResponse;
 import com.atelierflow.dto.OperationDtos.*;
 import com.atelierflow.security.TenantContext;
 import com.fasterxml.jackson.databind.JsonNode;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,12 +19,12 @@ import java.util.UUID;
 public class SyncService {
 
     public record PushOperationDto(
-            UUID operationId,
-            String entityType,
-            UUID entityId,
-            String action,
-            Instant clientTimestamp,
-            JsonNode payload
+            @NotNull UUID operationId,
+            @NotBlank @Size(max = 60) String entityType,
+            @NotNull UUID entityId,
+            @NotBlank @Size(max = 20) String action,
+            @NotNull Instant clientTimestamp,
+            @NotNull JsonNode payload
     ) {}
 
     public record PushResultDto(
