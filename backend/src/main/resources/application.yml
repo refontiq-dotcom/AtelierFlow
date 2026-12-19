@@ -18,7 +18,8 @@ spring:
 
 atelierflow:
   jwt:
-    secret: ${ATELIERFLOW_JWT_SECRET:change-me-in-production-use-at-least-64-chars-random-secret-key-2026}
+    # No fallback: the application must receive a unique secret from its environment.
+    secret: ${ATELIERFLOW_JWT_SECRET}
     access-expiration-ms: 900000       # 15 minutes
     refresh-expiration-ms: 2592000000  # 30 jours (pratique pour mobile offline)
   storage:
