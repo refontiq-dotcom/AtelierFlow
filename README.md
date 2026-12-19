@@ -14,7 +14,8 @@ SaaS de gestion complète d'ateliers de couture (Android, Desktop, Offline-first
 ## Démarrage rapide (Docker)
 1. Copier `.env.example` vers `.env`.
 2. Définir un mot de passe PostgreSQL unique et générer `ATELIERFLOW_JWT_SECRET` avec `openssl rand -base64 64`.
-3. Démarrer les services :
+3. En production, remplacer `ATELIERFLOW_CORS_ORIGINS` par les origines HTTPS exactes du frontend (séparées par des virgules).
+4. Démarrer les services :
 ```bash
 docker compose up -d
 ```
