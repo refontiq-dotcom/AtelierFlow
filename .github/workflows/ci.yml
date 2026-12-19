@@ -122,5 +122,5 @@ jobs:
           fi
           cd frontend
           npm ci
-          npm audit --audit-level=high
+          npm audit --audit-level=low
           npm run test
