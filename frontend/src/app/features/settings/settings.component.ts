@@ -1,6 +1,6 @@
 import { Component, signal, computed, effect } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { CommonModule } from '@angular/common';
+
 import { AuthService } from '../../core/services/auth.service';
 import { SyncEngineService } from '../../core/services/sync-engine.service';
 import { OfflineDbService } from '../../core/services/offline-db.service';
@@ -10,7 +10,7 @@ import { UserSummary } from '../../core/models/auth.models';
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
   template: `
     <div class="page">
       <div class="page-header">
