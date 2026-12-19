@@ -401,4 +401,49 @@ class Phase1SecurityAndTenantIsolationTest {
                 .andExpect(status().isUnauthorized());
     }
 
+
+    @Test
+    void onlyWorkshopAdminsCanUpdateWorkshopSettings() throws Exception {
+        AuthResponse owner = registerWorkshop("Atelier Paramètres", "Propriétaire", "+22507000991");
+        CreateUserRequest createTailor = new CreateUserRequest(
+                "Couturière", "+22507000992", null, "tailor123", RoleCode.TAILOR, UiMode.SIMPLE
+        );
+        mockMvc.perform(post("/api/v1/users")
+                        .header("Authorization", "Bearer " + owner.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(createTailor)))
+                .andExpect(status().isCreated());
+
+        MvcResult login = mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LoginRequest("+22507000992", "tailor123"))))
+                .andExpect(status().isOk())
+                .andReturn();
+        AuthResponse tailor = objectMapper.readValue(login.getResponse().getContentAsString(), AuthResponse.class);
+
+        var update = java.util.Map.of(
+                "name", "Atelier modifié sans autorisation",
+                "city", "Abidjan",
+                "currency", "XOF"
+        );
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/v1/users/self/workshop")
+                        .header("Authorization", "Bearer " + tailor.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(update)))
+                .andExpect(status().isForbidden());
+
+        var ownerUpdate = java.util.Map.of(
+                "name", "Atelier Paramètres mis à jour",
+                "city", "Abidjan",
+                "currency", "XOF"
+        );
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/v1/users/self/workshop")
+                        .header("Authorization", "Bearer " + owner.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(ownerUpdate)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.workshopName").value("Atelier Paramètres mis à jour"));
+    }
+
 }
