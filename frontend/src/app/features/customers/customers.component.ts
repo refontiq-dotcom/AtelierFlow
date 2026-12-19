@@ -18,7 +18,7 @@ import { PhotoUploadService } from '../../core/services/photo-upload.service';
         </button>
       </div>
 
-      @if (createdCustomerId()) {
+      @if (createdCustomerId() && !showForm()) {
         <section class="af-card next-step-card">
           <h2>Client enregistré</h2>
           <p>Votre fiche est créée. Vous pouvez prendre ses mesures maintenant ou passer directement à sa commande.</p>
