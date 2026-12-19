@@ -4,6 +4,7 @@ import com.atelierflow.service.AttachmentService;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.net.URI;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -19,7 +21,6 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1")
 public class AttachmentController {
-
     private final AttachmentService attachmentService;
 
     public AttachmentController(AttachmentService attachmentService) {
@@ -38,17 +39,19 @@ public class AttachmentController {
 
     @GetMapping("/files/{id}")
     public ResponseEntity<Resource> read(@PathVariable UUID id) throws IOException {
-        Path path = attachmentService.resolveForRead(id);
+        AttachmentService.AttachmentDelivery delivery = attachmentService.resolveForRead(id);
+        if (delivery.temporaryUrl() != null) {
+            return ResponseEntity.status(HttpStatus.FOUND)
+                    .location(URI.create(delivery.temporaryUrl()))
+                    .cacheControl(org.springframework.http.CacheControl.noStore())
+                    .header("X-Content-Type-Options", "nosniff")
+                    .build();
+        }
+
+        Path path = delivery.localPath();
         Resource resource = new FileSystemResource(path);
-        String contentType = path.getFileName() != null ? path.getFileName().toString() : "";
-        String media = switch (contentType.substring(contentType.lastIndexOf('.') + 1).toLowerCase()) {
-            case "png" -> MediaType.IMAGE_PNG_VALUE;
-            case "webp" -> "image/webp";
-            case "heic" -> "image/heic";
-            default -> MediaType.IMAGE_JPEG_VALUE;
-        };
         return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(media))
+                .contentType(MediaType.parseMediaType(delivery.contentType()))
                 .header(HttpHeaders.CACHE_CONTROL, "private, no-store, no-cache, must-revalidate, max-age=0")
                 .header("X-Content-Type-Options", "nosniff")
                 .header(HttpHeaders.PRAGMA, "no-cache")
