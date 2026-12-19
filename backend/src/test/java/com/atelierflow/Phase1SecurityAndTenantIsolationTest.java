@@ -186,6 +186,73 @@ class Phase1SecurityAndTenantIsolationTest {
     }
 
     @Test
+    void anotherWorkshopCannotReuseExistingMeasurementProfileId() throws Exception {
+        AuthResponse atelierA = registerWorkshop("Atelier Mensurations A", "Awa Mensurations A", "+22507000131");
+        AuthResponse atelierB = registerWorkshop("Atelier Mensurations B", "Awa Mensurations B", "+22507000132");
+
+        var customerRequestA = new com.atelierflow.dto.OperationDtos.CustomerRequest(
+                null, "Cliente mensurations A", "+22501000131", "Cocody", null, null
+        );
+        MvcResult customerResultA = mockMvc.perform(post("/api/v1/customers")
+                        .header("Authorization", "Bearer " + atelierA.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(customerRequestA)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        java.util.UUID customerIdA = java.util.UUID.fromString(
+                objectMapper.readTree(customerResultA.getResponse().getContentAsString()).get("id").asText());
+
+        var customerRequestB = new com.atelierflow.dto.OperationDtos.CustomerRequest(
+                null, "Cliente mensurations B", "+22501000132", "Yopougon", null, null
+        );
+        MvcResult customerResultB = mockMvc.perform(post("/api/v1/customers")
+                        .header("Authorization", "Bearer " + atelierB.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(customerRequestB)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        java.util.UUID customerIdB = java.util.UUID.fromString(
+                objectMapper.readTree(customerResultB.getResponse().getContentAsString()).get("id").asText());
+
+        java.util.UUID profileId = java.util.UUID.randomUUID();
+        var profileA = new com.atelierflow.dto.OperationDtos.MeasurementProfileRequest(
+                profileId, "ROBE", "Mensurations atelier A", null, "Profil privé A", null,
+                java.util.List.of(new com.atelierflow.dto.OperationDtos.MeasurementItemDto(
+                        "Tour de poitrine", new java.math.BigDecimal("92"), "cm"))
+        );
+
+        mockMvc.perform(post("/api/v1/customers/" + customerIdA + "/measurements")
+                        .header("Authorization", "Bearer " + atelierA.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(profileA)))
+                .andExpect(status().isCreated());
+
+        var attemptedReuse = new com.atelierflow.dto.OperationDtos.MeasurementProfileRequest(
+                profileId, "COSTUME", "Profil injecté atelier B", null, "Ne doit pas être enregistré", null,
+                java.util.List.of(new com.atelierflow.dto.OperationDtos.MeasurementItemDto(
+                        "Tour de poitrine", new java.math.BigDecimal("110"), "cm"))
+        );
+
+        mockMvc.perform(post("/api/v1/customers/" + customerIdB + "/measurements")
+                        .header("Authorization", "Bearer " + atelierB.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(attemptedReuse)))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(get("/api/v1/customers/" + customerIdA + "/measurements")
+                        .header("Authorization", "Bearer " + atelierA.accessToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].label").value("Mensurations atelier A"))
+                .andExpect(jsonPath("$[0].comments").value("Profil privé A"));
+
+        mockMvc.perform(get("/api/v1/customers/" + customerIdB + "/measurements")
+                        .header("Authorization", "Bearer " + atelierB.accessToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
     void multiTenantIsolationAndRbacAreEnforced() throws Exception {
         AuthResponse atelierA = registerWorkshop("Atelier A", "Kouassi A", "+22507000001");
         AuthResponse atelierB = registerWorkshop("Atelier B", "Konan B", "+22507000002");
