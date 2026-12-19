@@ -101,7 +101,7 @@ public class AuthService {
         return issueTokens(user, user.getWorkshop());
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = ResponseStatusException.class)
     public AuthResponse refresh(RefreshRequest req) {
         String hash = jwtService.hashToken(req.refreshToken());
         RefreshToken stored = refreshTokenRepository.findActiveTokenForUpdate(hash)
@@ -117,6 +117,9 @@ public class AuthService {
         refreshTokenRepository.save(stored);
 
         User user = stored.getUser();
+        if (!user.isActive() || user.getDeletedAt() != null || !user.getWorkshop().isActive()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Compte désactivé, veuillez contacter le propriétaire de l'atelier");
+        }
         return issueTokens(user, user.getWorkshop());
     }
 
