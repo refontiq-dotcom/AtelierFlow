@@ -17,7 +17,9 @@ public final class AuthDtos {
             @NotBlank(message = "Votre nom complet est obligatoire") @Size(max = 150) String fullName,
             @NotBlank(message = "Le numéro de téléphone est obligatoire") @Size(max = 40) String phone,
             @Email(message = "Email invalide") @Size(max = 180) String email,
-            @NotBlank(message = "Le mot de passe est obligatoire") @Size(min = 6, max = 100) String password,
+            @NotBlank(message = "Le mot de passe est obligatoire")
+            @Size(min = 12, max = 72, message = "Le mot de passe doit contenir entre 12 et 72 caractères")
+            String password,
             UiMode preferredUiMode
     ) {}
 
