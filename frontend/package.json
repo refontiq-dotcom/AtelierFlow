@@ -10,7 +10,8 @@
     "android:sync": "ng build && cap copy android",
     "android:open": "cap open android",
     "android:apk": "npm run android:sync && cd android && gradlew.bat assembleDebug",
-    "android:aab": "npm run android:sync && cd android && gradlew.bat bundleRelease"
+    "android:aab": "npm run android:sync && cd android && gradlew.bat bundleRelease",
+    "build:render": "node scripts/configure-api-url.mjs && ng build --configuration production"
   },
   "private": true,
   "dependencies": {
