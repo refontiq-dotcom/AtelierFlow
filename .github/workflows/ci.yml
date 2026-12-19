@@ -1,4 +1,4 @@
-name: AtelierFlow CI - security and migration
+name: AtelierFlow CI - security and quality
 
 on:
   push:
@@ -60,7 +60,6 @@ jobs:
       - name: Build Angular & sync Capacitor
         working-directory: frontend
         run: |
-          npm install --package-lock-only --ignore-scripts
           npm ci
           npm run build
           npx cap sync android
