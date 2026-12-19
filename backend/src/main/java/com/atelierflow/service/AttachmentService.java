@@ -80,6 +80,7 @@ public class AttachmentService {
         }
 
         Attachment attachment = new Attachment();
+        attachment.setId(id);
         attachment.setWorkshopId(workshopId);
         attachment.setEntityType(entityType != null ? entityType : "GENERIC");
         attachment.setEntityId(entityId != null ? entityId : id);
