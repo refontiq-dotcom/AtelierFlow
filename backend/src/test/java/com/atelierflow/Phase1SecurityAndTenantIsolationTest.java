@@ -513,4 +513,40 @@ class Phase1SecurityAndTenantIsolationTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void readOnlyViewerCannotWriteThroughOfflineSyncEndpoint() throws Exception {
+        AuthResponse owner = registerWorkshop("Atelier Viewer Sync", "Awa Owner", "+22507000951");
+        CreateUserRequest viewerRequest = new CreateUserRequest(
+                "Consultation seule", "+22507000952", null, "viewer123", RoleCode.VIEWER, UiMode.SIMPLE
+        );
+        mockMvc.perform(post("/api/v1/users")
+                        .header("Authorization", "Bearer " + owner.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(viewerRequest)))
+                .andExpect(status().isCreated());
+
+        MvcResult login = mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LoginRequest("+22507000952", "viewer123"))))
+                .andExpect(status().isOk()).andReturn();
+        AuthResponse viewer = objectMapper.readValue(login.getResponse().getContentAsString(), AuthResponse.class);
+
+        var operation = java.util.Map.of(
+                "operationId", java.util.UUID.randomUUID(),
+                "entityType", "CUSTOMER",
+                "entityId", java.util.UUID.randomUUID(),
+                "action", "CREATE",
+                "clientTimestamp", "2026-12-19T12:00:00Z",
+                "payload", java.util.Map.of(
+                        "fullName", "Client interdit",
+                        "phone", "+22501000952"
+                )
+        );
+        mockMvc.perform(post("/api/v1/sync/push")
+                        .header("Authorization", "Bearer " + viewer.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(java.util.List.of(operation))))
+                .andExpect(status().isForbidden());
+    }
+
 }
