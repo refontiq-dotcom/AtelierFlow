@@ -61,6 +61,9 @@ public class CalendarService {
         Customer customer = customerRepository.findByIdAndWorkshopIdAndDeletedAtIsNull(req.customerId(), workshopId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Client introuvable"));
 
+        if (idHint != null && appointmentRepository.existsById(idHint)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Identifiant de rendez-vous déjà utilisé");
+        }
         Appointment appt = new Appointment();
         if (idHint != null) {
             appt.setId(idHint);
