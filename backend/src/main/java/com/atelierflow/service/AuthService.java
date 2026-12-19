@@ -11,6 +11,7 @@ import com.atelierflow.repository.UserRepository;
 import com.atelierflow.repository.WorkshopRepository;
 import com.atelierflow.security.AtelierUserDetails;
 import com.atelierflow.security.JwtService;
+import com.atelierflow.security.PasswordPolicy;
 import com.atelierflow.security.TenantContext;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -52,6 +53,7 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(RegisterRequest req) {
+        PasswordPolicy.validate(req.password());
         if (userRepository.existsByPhone(req.phone().trim())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ce numéro de téléphone est déjà utilisé");
         }
