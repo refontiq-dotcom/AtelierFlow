@@ -243,6 +243,7 @@ export class HomeComponent implements OnInit {
   ) {
     this.user = this.auth.user;
     this.uiMode = this.auth.uiMode;
+    this.showTools.set(this.uiMode() === 'ATELIER');
   }
 
   async ngOnInit(): Promise<void> {
@@ -284,7 +285,7 @@ export class HomeComponent implements OnInit {
   toggleMode(): void {
     const next: UiMode = this.uiMode() === 'SIMPLE' ? 'ATELIER' : 'SIMPLE';
     this.auth.setUiMode(next);
-    if (next === 'ATELIER') this.showTools.set(true);
+    this.showTools.set(next === 'ATELIER');
   }
 
   logout(): void {
