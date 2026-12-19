@@ -35,6 +35,14 @@ import { PhotoUploadService } from '../../core/services/photo-upload.service';
         </div>
       </div>
 
+      @if (savedCustomerId()) {
+        <section class="af-card next-step-card">
+          <h2>Mensurations enregistrées</h2>
+          <p>Vous pourrez compléter ou modifier ces mesures plus tard. La prochaine étape est de créer une commande si le client souhaite une tenue.</p>
+          <a class="af-btn af-btn-primary" [routerLink]="['/orders']" [queryParams]="{ customerId: savedCustomerId() }">Créer une commande <span aria-hidden="true">→</span></a>
+        </section>
+      }
+
       @if (showForm()) {
         <form class="af-card" (ngSubmit)="saveProfile()">
           <h2>Nouvelle fiche de mesures</h2>
@@ -48,16 +56,17 @@ import { PhotoUploadService } from '../../core/services/photo-upload.service';
               </select>
             </div>
             <div class="af-field">
-              <label>Donnez un nom à ces mesures *</label>
-              <input name="label" [(ngModel)]="label" placeholder="Ex : Robe de mariage" required />
+              <label>Nom de la fiche (facultatif)</label>
+              <input name="label" [(ngModel)]="label" placeholder="Par défaut : {{ garmentType }}" />
             </div>
           </div>
 
+          <p class="form-hint">Renseignez uniquement les mesures que vous connaissez. Les champs laissés vides seront ignorés et pourront être complétés plus tard.</p>
           <div class="measures-grid">
             @for (m of draftMeasurements; track $index) {
               <div class="measure-row">
-                <input [(ngModel)]="m.name" [name]="'mname' + $index" placeholder="Mesure" required />
-                <input type="number" step="0.5" [(ngModel)]="m.valueCm" [name]="'mval' + $index" placeholder="cm" required />
+                <input [(ngModel)]="m.name" [name]="'mname' + $index" placeholder="Nom de la mesure" />
+                <input type="number" min="0" step="0.5" [(ngModel)]="m.valueCm" [name]="'mval' + $index" placeholder="cm" />
                 <span class="unit">cm</span>
               </div>
             }
@@ -142,6 +151,9 @@ import { PhotoUploadService } from '../../core/services/photo-upload.service';
     .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.5rem; margin-top: 0.75rem; }
     .chip { background: var(--af-bg); border: 1px solid var(--af-border); border-radius: 10px; padding: 0.5rem 0.75rem; display: flex; justify-content: space-between; align-items: center; }
     .empty { text-align: center; color: var(--af-text-muted); padding: 2rem; }
+    .form-hint { margin:.25rem 0 .75rem; color:var(--af-text-muted); font-size:.9rem; }
+    .next-step-card h2 { margin:0 0 .35rem; color:var(--af-primary); }
+    .next-step-card p { color:var(--af-text-muted); }
   `]
 })
 export class MeasurementsComponent implements OnInit {
@@ -149,6 +161,7 @@ export class MeasurementsComponent implements OnInit {
   selectedCustomerId = signal<string>('');
   profiles = signal<MeasurementProfile[]>([]);
   showForm = signal(false);
+  savedCustomerId = signal<string | null>(null);
 
   garmentTypes = Object.keys(GARMENT_MEASUREMENT_PRESETS);
   garmentType = 'Robe';
@@ -215,6 +228,7 @@ export class MeasurementsComponent implements OnInit {
       .subscribe((profile) => {
         const photo = this.photoDataUrl();
         this.showForm.set(false);
+        this.savedCustomerId.set(custId);
         this.label = '';
         this.photoDataUrl.set(null);
         this.onCustomerChange(custId);
