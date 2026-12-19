@@ -91,8 +91,9 @@ public class DashboardReportService {
     }
 
     private String csvCell(String value) {
-        String safe = value == null ? "" : value.replace("\r", " ").replace("\n", " ");
-        if (!safe.isEmpty() && "=+-@\t".indexOf(safe.charAt(0)) >= 0) {
+        String safe = value == null ? "" : value.replace("\r", " ").replace("\n", " ").replace("\t", " ");
+        String trimmed = safe.stripLeading();
+        if (!trimmed.isEmpty() && "=+-@".indexOf(trimmed.charAt(0)) >= 0) {
             safe = "'" + safe;
         }
         return "\"" + safe.replace("\"", "\"\"") + "\"";
