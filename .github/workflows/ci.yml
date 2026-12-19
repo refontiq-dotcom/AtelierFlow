@@ -34,7 +34,7 @@ jobs:
         run: |
           npm install --package-lock-only --ignore-scripts
           npm ci
-          npm audit --audit-level=high
+          npm audit --audit-level=low
           npm run build
           npm run test
 
@@ -91,7 +91,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if ! grep -q '"@angular/core": "\\^22' frontend/package.json; then
+          if ! grep -Fq '"@angular/core": "^22' frontend/package.json; then
             cd frontend
             npm ci
             npx --yes --package=@angular/cli@20 ng update @angular/core@20 @angular/cli@20
