@@ -47,8 +47,8 @@ import { AuthService } from '../../core/services/auth.service';
           </div>
 
           <div class="af-field">
-            <label for="password">Mot de passe (12 à 72 caractères)</label>
-            <input id="password" name="password" type="password" [(ngModel)]="password" required minlength="12" maxlength="72" autocomplete="new-password" />
+            <label for="password">Mot de passe (8 à 72 caractères)</label>
+            <input id="password" name="password" type="password" [(ngModel)]="password" required minlength="8" maxlength="72" autocomplete="new-password" />
             <small>Utilisez une phrase facile à retenir, mais difficile à deviner.</small>
           </div>
 
@@ -92,8 +92,8 @@ export class RegisterComponent {
 
   submit(): void {
     this.error.set(null);
-    if (this.password.length < 12 || this.password.length > 72) {
-      this.error.set('Le mot de passe doit contenir entre 12 et 72 caractères.');
+    if (this.password.length < 8 || this.password.length > 72) {
+      this.error.set('Le mot de passe doit contenir entre 8 et 72 caractères.');
       return;
     }
 
