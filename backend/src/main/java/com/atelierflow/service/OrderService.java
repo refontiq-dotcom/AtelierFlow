@@ -68,6 +68,9 @@ public class OrderService {
         Customer customer = customerRepository.findByIdAndWorkshopIdAndDeletedAtIsNull(req.customerId(), workshopId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Client introuvable"));
 
+        if (req.id() != null && orderRepository.existsById(req.id())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Identifiant de commande déjà utilisé");
+        }
         Order order = new Order();
         order.setId(req.id());
         order.setWorkshopId(workshopId);
