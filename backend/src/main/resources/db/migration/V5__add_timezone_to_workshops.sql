@@ -1,0 +1,1 @@
+ALTER TABLE workshops ADD COLUMN timezone VARCHAR(60) NOT NULL DEFAULT 'Africa/Abidjan';

@@ -1,0 +1,113 @@
+:root {
+  --af-bg: #F8F9F6;
+  --af-surface: #FFFFFF;
+  --af-primary: #1B4332;
+  --af-primary-hover: #143325;
+  --af-success: #2D6A4F;
+  --af-warning: #E07A22;
+  --af-danger: #C1121F;
+  --af-text: #1F2933;
+  --af-text-muted: #52606D;
+  --af-border: #D9E2EC;
+  --af-radius: 14px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--af-bg);
+  color: var(--af-text);
+  font-family: 'Inter', 'Noto Sans', system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.af-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--af-radius);
+  border: 2px solid transparent;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+  text-decoration: none;
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.af-btn-primary {
+  background-color: var(--af-primary);
+  color: #FFFFFF;
+
+  &:hover:not(:disabled) {
+    background-color: var(--af-primary-hover);
+  }
+}
+
+.af-btn-outline {
+  background-color: var(--af-surface);
+  color: var(--af-primary);
+  border-color: var(--af-primary);
+}
+
+.af-card {
+  background-color: var(--af-surface);
+  border: 1px solid var(--af-border);
+  border-radius: var(--af-radius);
+  padding: 1.25rem;
+  box-shadow: 0 2px 8px rgba(27, 67, 50, 0.05);
+}
+
+.af-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+
+  label {
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--af-text);
+  }
+
+  input, select {
+    min-height: 48px;
+    padding: 0.65rem 0.85rem;
+    border: 1.5px solid var(--af-border);
+    border-radius: 10px;
+    font-size: 1rem;
+    background: #FFFFFF;
+    color: var(--af-text);
+
+    &:focus {
+      outline: none;
+      border-color: var(--af-primary);
+    }
+  }
+}
+
+.af-alert-error {
+  background-color: #FDECEC;
+  color: var(--af-danger);
+  border: 1px solid #F5C2C7;
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  font-weight: 500;
+}

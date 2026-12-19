@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">AtelierFlow</string>
+    <string name="title_activity_main">AtelierFlow</string>
+    <string name="package_name">ci.atelierflow.app</string>
+    <string name="custom_url_scheme">ci.atelierflow.app</string>
+</resources>

@@ -1,0 +1,90 @@
+package com.atelierflow;
+
+import com.atelierflow.domain.RoleCode;
+import com.atelierflow.domain.UiMode;
+import com.atelierflow.dto.AuthDtos.AuthResponse;
+import com.atelierflow.dto.AuthDtos.LoginRequest;
+import com.atelierflow.dto.AuthDtos.RegisterRequest;
+import com.atelierflow.dto.WorkshopDtos.CreateUserRequest;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class Phase1SecurityAndTenantIsolationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    private AuthResponse registerWorkshop(String workshopName, String fullName, String phone) throws Exception {
+        RegisterRequest req = new RegisterRequest(
+                workshopName, "Abidjan", "Cocody", fullName, phone, null, "secret123", UiMode.SIMPLE
+        );
+        MvcResult res = mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        return objectMapper.readValue(res.getResponse().getContentAsString(), AuthResponse.class);
+    }
+
+    @Test
+    void multiTenantIsolationAndRbacAreEnforced() throws Exception {
+        AuthResponse atelierA = registerWorkshop("Atelier A", "Kouassi A", "+22507000001");
+        AuthResponse atelierB = registerWorkshop("Atelier B", "Konan B", "+22507000002");
+
+        // Owner A creates a tailor in Atelier A
+        CreateUserRequest createTailor = new CreateUserRequest(
+                "Amina Couturière", "+22507000003", null, "tailor123", RoleCode.TAILOR, UiMode.SIMPLE
+        );
+        mockMvc.perform(post("/api/v1/users")
+                        .header("Authorization", "Bearer " + atelierA.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(createTailor)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.role").value("TAILOR"));
+
+        // Owner A sees 2 users; Owner B sees only 1 user (strict isolation)
+        mockMvc.perform(get("/api/v1/users")
+                        .header("Authorization", "Bearer " + atelierA.accessToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)));
+
+        mockMvc.perform(get("/api/v1/users")
+                        .header("Authorization", "Bearer " + atelierB.accessToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].fullName").value("Konan B"));
+
+        // Tailor logs in and tries to create a user -> 403 Forbidden
+        MvcResult tailorLoginRes = mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LoginRequest("+22507000003", "tailor123"))))
+                .andExpect(status().isOk())
+                .andReturn();
+        AuthResponse tailorAuth = objectMapper.readValue(tailorLoginRes.getResponse().getContentAsString(), AuthResponse.class);
+
+        mockMvc.perform(post("/api/v1/users")
+                        .header("Authorization", "Bearer " + tailorAuth.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(createTailor)))
+                .andExpect(status().isForbidden());
+    }
+}

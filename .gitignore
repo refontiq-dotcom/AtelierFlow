@@ -1,0 +1,39 @@
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
+
+# Node / Angular / Capacitor
+node_modules/
+dist/
+.angular/
+frontend/android/app/build/
+frontend/android/.gradle/
+frontend/android/local.properties
+frontend/android/capacitor-cordova-android-plugins/build/
+frontend/android/capacitor-cordova-android-plugins/src/main/assets/
+
+# Java / Spring Boot / Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+*.jar
+*.war
+*.class
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Env & Secrets
+.env
+.env.local
+*.pem
+*.key
+
+# Uploads & Backups
+uploads/
+backups/
+
+# Tools
+.tools/

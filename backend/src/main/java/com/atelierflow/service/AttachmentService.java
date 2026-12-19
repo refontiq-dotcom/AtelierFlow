@@ -1,0 +1,113 @@
+package com.atelierflow.service;
+
+import com.atelierflow.domain.Attachment;
+import com.atelierflow.repository.AttachmentRepository;
+import com.atelierflow.security.TenantContext;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+@Service
+public class AttachmentService {
+
+    private static final Set<String> ALLOWED_CONTENT_TYPES = Set.of(
+            "image/jpeg", "image/png", "image/webp", "image/heic"
+    );
+    private static final long MAX_SIZE_BYTES = 8L * 1024 * 1024; // 8 Mo
+
+    private final AttachmentRepository attachmentRepository;
+    private final Path uploadRoot;
+
+    public AttachmentService(AttachmentRepository attachmentRepository,
+                             @Value("${atelierflow.storage.upload-dir}") String uploadDir) {
+        this.attachmentRepository = attachmentRepository;
+        this.uploadRoot = Paths.get(uploadDir).toAbsolutePath().normalize();
+    }
+
+    @Transactional
+    public Map<String, Object> upload(MultipartFile file, String entityType, UUID entityId, String fileName) {
+        if (file == null || file.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Fichier vide");
+        }
+        if (file.getSize() > MAX_SIZE_BYTES) {
+            throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Fichier trop volumineux (max 8 Mo)");
+        }
+        String contentType = file.getContentType() != null ? file.getContentType().toLowerCase(Locale.ROOT) : "";
+        if (!ALLOWED_CONTENT_TYPES.contains(contentType)) {
+            throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                    "Seules les images JPEG, PNG, WEBP ou HEIC sont acceptées");
+        }
+
+        UUID workshopId = TenantContext.requireWorkshopId();
+        UUID id = UUID.randomUUID();
+        String safeName = (fileName != null && !fileName.isBlank()) ? fileName.trim() : "photo";
+        String extension = safeName.contains(".") ? safeName.substring(safeName.lastIndexOf('.')).toLowerCase(Locale.ROOT) : ".jpg";
+        Path target = uploadRoot.resolve(workshopId.toString()).resolve(id + extension);
+
+        try {
+            Files.createDirectories(target.getParent());
+            file.transferTo(target);
+        } catch (IOException e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Échec de l'enregistrement du fichier", e);
+        }
+
+        Attachment attachment = new Attachment();
+        attachment.setWorkshopId(workshopId);
+        attachment.setEntityType(entityType != null ? entityType : "GENERIC");
+        attachment.setEntityId(entityId != null ? entityId : id);
+        attachment.setFileName(safeName);
+        attachment.setContentType(contentType);
+        attachment.setStoragePath(target.toString());
+        attachment.setSizeBytes(file.getSize());
+        attachmentRepository.save(attachment);
+
+        return Map.of(
+                "id", attachment.getId().toString(),
+                "url", "/api/v1/files/" + id,
+                "fileName", safeName,
+                "sizeBytes", file.getSize()
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> listForEntity(String entityType, UUID entityId) {
+        UUID workshopId = TenantContext.requireWorkshopId();
+        return attachmentRepository.findByWorkshopIdAndEntityTypeAndEntityId(workshopId, entityType, entityId)
+                .stream()
+                .map(a -> Map.<String, Object>of(
+                        "id", a.getId().toString(),
+                        "url", "/api/v1/files/" + a.getId(),
+                        "fileName", a.getFileName(),
+                        "contentType", a.getContentType(),
+                        "sizeBytes", a.getSizeBytes()
+                ))
+                .toList();
+    }
+
+    /** Récupère le fichier stocké pour le servir au client (lecture statique). */
+    public Path resolveForRead(UUID id) {
+        UUID workshopId = TenantContext.requireWorkshopId();
+        Attachment attachment = attachmentRepository.findById(id)
+                .filter(a -> a.getWorkshopId().equals(workshopId))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Fichier introuvable"));
+        Path path = Paths.get(attachment.getStoragePath()).toAbsolutePath().normalize();
+        // Garantit que le chemin reste sous la racine d'upload (anti-traversal)
+        if (!path.startsWith(uploadRoot)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Fichier introuvable");
+        }
+        return path;
+    }
+}
