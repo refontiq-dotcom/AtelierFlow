@@ -162,10 +162,16 @@ public class AttachmentService {
                 .filter(a -> a.getWorkshopId().equals(workshopId))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Fichier introuvable"));
         Path path = Paths.get(attachment.getStoragePath()).toAbsolutePath().normalize();
-        // Garantit que le chemin reste sous la racine d'upload (anti-traversal)
-        if (!path.startsWith(uploadRoot)) {
+        // Vérifie aussi les chemins réels pour bloquer les liens symboliques sortant du dossier.
+        try {
+            Path realRoot = uploadRoot.toRealPath();
+            Path realPath = path.toRealPath();
+            if (!realPath.startsWith(realRoot) || !Files.isRegularFile(realPath)) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Fichier introuvable");
+            }
+            return realPath;
+        } catch (IOException e) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Fichier introuvable");
         }
-        return path;
     }
 }
