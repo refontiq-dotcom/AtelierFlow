@@ -28,6 +28,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     private static final int LOGIN_PER_IP = 10;
     private static final int REGISTER_PER_IP = 5;
     private static final int REFRESH_PER_IP = 30;
+    private static final int MAX_TRACKED_KEYS = 20_000;
 
     private final Map<String, Window> windows = new ConcurrentHashMap<>();
     private final AtomicLong requestCounter = new AtomicLong();
@@ -85,6 +86,13 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     private Decision check(String key, int limit, Duration duration) {
         long now = System.nanoTime();
         long windowNanos = duration.toNanos();
+        if (!windows.containsKey(key) && windows.size() >= MAX_TRACKED_KEYS) {
+            cleanupExpiredWindows(now);
+            if (windows.size() >= MAX_TRACKED_KEYS) {
+                return new Decision(false, 60);
+            }
+        }
+
         Window updated = windows.compute(key, (ignored, current) -> {
             if (current == null || now - current.startedAtNanos() >= windowNanos) {
                 return new Window(now, 1);
@@ -101,10 +109,13 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     }
 
     private void cleanupOccasionally() {
-        if (requestCounter.incrementAndGet() % 1000 != 0) {
+        if (requestCounter.incrementAndGet() % 256 != 0) {
             return;
         }
-        long now = System.nanoTime();
+        cleanupExpiredWindows(System.nanoTime());
+    }
+
+    private void cleanupExpiredWindows(long now) {
         windows.entrySet().removeIf(entry -> now - entry.getValue().startedAtNanos()
                 > REGISTER_WINDOW.toNanos() * 2);
     }
