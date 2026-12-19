@@ -41,7 +41,7 @@ class AttachmentServiceTest {
 
         AttachmentRepository repository = mock(AttachmentRepository.class);
         when(repository.saveAndFlush(any(Attachment.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        AttachmentService service = new AttachmentService(repository, temporaryDirectory.toString());
+        AttachmentService service = new AttachmentService(repository, new LocalAttachmentStorage(temporaryDirectory.toString()));
         MockMultipartFile file = new MockMultipartFile(
                 "file", "photo.jpg", "image/jpeg", new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 0, 0, 0, 0, 0, 0, 0}
         );
@@ -69,7 +69,7 @@ class AttachmentServiceTest {
         );
 
         AttachmentRepository repository = mock(AttachmentRepository.class);
-        AttachmentService service = new AttachmentService(repository, temporaryDirectory.toString());
+        AttachmentService service = new AttachmentService(repository, new LocalAttachmentStorage(temporaryDirectory.toString()));
         MockMultipartFile file = new MockMultipartFile(
                 "file", "photo.jpg", "image/jpeg", new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 0, 0, 0, 0, 0, 0, 0, 0}
         );
@@ -88,7 +88,7 @@ class AttachmentServiceTest {
         );
 
         AttachmentRepository repository = mock(AttachmentRepository.class);
-        AttachmentService service = new AttachmentService(repository, temporaryDirectory.toString());
+        AttachmentService service = new AttachmentService(repository, new LocalAttachmentStorage(temporaryDirectory.toString()));
         MockMultipartFile file = new MockMultipartFile(
                 "file", "photo.jpg", "image/jpeg", "<script>alert(1)</script>".getBytes(java.nio.charset.StandardCharsets.UTF_8)
         );
