@@ -1,4 +1,4 @@
-import { Component, signal, computed, effect } from '@angular/core';
+import { Component, signal, computed, effect, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { AuthService } from '../../core/services/auth.service';
@@ -164,6 +164,7 @@ import { UserSummary } from '../../core/models/auth.models';
       </section>
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .page { max-width: 800px; margin: 0 auto; padding: 1rem; display: flex; flex-direction: column; gap: 1.25rem; }
     .page-header { display: flex; align-items: center; gap: 1rem; h1 { margin: 0; color: var(--af-primary); } }
