@@ -55,12 +55,14 @@ jobs:
           npm ci
           npm run build
           npx cap sync android
+      - name: Install Gradle 9.8.2
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.8.2'
       - name: Build debug APK
         working-directory: frontend/android
-        # Le SDK Android est préinstallé sur ubuntu-latest (ANDROID_HOME défini).
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon -q
+        # Le wrapper JAR n'est pas versionné dans le dépôt ; Gradle est installé explicitement ci-dessus.
+        run: gradle assembleDebug --no-daemon -q
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
