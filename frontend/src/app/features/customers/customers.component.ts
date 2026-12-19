@@ -18,6 +18,18 @@ import { PhotoUploadService } from '../../core/services/photo-upload.service';
         </button>
       </div>
 
+      @if (createdCustomerId()) {
+        <section class="af-card next-step-card">
+          <h2>Client enregistré</h2>
+          <p>Votre fiche est créée. Vous pouvez prendre ses mesures maintenant ou passer directement à sa commande.</p>
+          <div class="next-actions">
+            <a class="af-btn af-btn-primary" [routerLink]="['/measurements']" [queryParams]="{ customerId: createdCustomerId() }">Prendre ses mesures</a>
+            <a class="af-btn af-btn-outline" [routerLink]="['/orders']" [queryParams]="{ customerId: createdCustomerId() }">Créer une commande</a>
+            <button type="button" class="text-action" (click)="createdCustomerId.set(null)">Continuer plus tard</button>
+          </div>
+        </section>
+      }
+
       @if (showForm()) {
         <form class="af-card form-card" (ngSubmit)="createCustomer()">
           <h2>Ajouter un client</h2>
@@ -109,11 +121,16 @@ import { PhotoUploadService } from '../../core/services/photo-upload.service';
     .cust-sub { color: var(--af-text-muted); font-size: 0.9rem; }
     .cust-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; a { flex: 1; } }
     .empty { text-align: center; color: var(--af-text-muted); padding: 2rem; }
+    .next-step-card h2 { margin:0 0 .35rem; color:var(--af-primary); }
+    .next-step-card p { margin:.25rem 0 1rem; color:var(--af-text-muted); }
+    .next-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.6rem; }
+    .text-action { border:0; background:transparent; color:var(--af-primary); font:inherit; text-decoration:underline; cursor:pointer; padding:.5rem; }
   `]
 })
 export class CustomersComponent implements OnInit {
   customers = signal<Customer[]>([]);
   showForm = signal(false);
+  createdCustomerId = signal<string | null>(null);
   error = signal<string | null>(null);
   searchQuery = '';
 
@@ -168,6 +185,7 @@ export class CustomersComponent implements OnInit {
         this.notes = '';
         this.photoDataUrl.set(null);
         this.showForm.set(false);
+        this.createdCustomerId.set(customer.id);
         this.loadCustomers();
 
         // Upload de la photo (si réseau) puis rattachement au client ; sinon conservée pour plus tard
