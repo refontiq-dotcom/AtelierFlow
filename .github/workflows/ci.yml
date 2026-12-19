@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [ main, master ]
 
+permissions:
+  contents: read
+
 jobs:
   backend:
     runs-on: ubuntu-latest
@@ -71,56 +74,3 @@ jobs:
           name: atelierflow-android-debug
           path: frontend/android/app/build/outputs/apk/debug/app-debug.apk
 
-  angular-upgrade:
-    if: github.head_ref == 'fix/security-hardening'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.head_ref }}
-          token: ${{ secrets.GITHUB_TOKEN }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24.15.0'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - name: Upgrade Angular one major at a time
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if ! grep -Fq '"@angular/core": "^22' frontend/package.json; then
-            cd frontend
-            npm ci
-            npx --yes --package=@angular/cli@20 ng update @angular/core@20 @angular/cli@20
-            npm run build
-            cd ..
-            git add -A frontend
-            git commit -m "chore(frontend): migrate Angular 19 to 20"
-            cd frontend
-            npx ng update @angular/core@21 @angular/cli@21
-            npm run build
-            cd ..
-            git add -A frontend
-            git commit -m "chore(frontend): migrate Angular 20 to 21"
-            cd frontend
-            npx ng update @angular/core@22 @angular/cli@22
-            npm run build
-            cd ..
-            git add -A frontend
-            git commit -m "chore(frontend): migrate Angular 21 to 22"
-          fi
-          cd frontend
-          npm install --package-lock-only --ignore-scripts
-          cd ..
-          git add frontend/package-lock.json
-          if ! git diff --cached --quiet; then
-            git commit -m "chore(frontend): refresh secure dependency lockfile"
-            git push origin HEAD:${{ github.head_ref }}
-          fi
-          cd frontend
-          npm ci
-          npm audit --audit-level=low
-          npm run test
