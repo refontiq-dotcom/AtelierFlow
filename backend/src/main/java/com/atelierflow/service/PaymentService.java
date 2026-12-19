@@ -31,7 +31,7 @@ public class PaymentService {
     @Transactional(readOnly = true)
     public List<PaymentResponse> listByOrder(UUID orderId) {
         UUID workshopId = TenantContext.requireWorkshopId();
-        orderRepository.findByIdAndWorkshopIdAndDeletedAtIsNullForUpdate(orderId, workshopId)
+        orderRepository.findByIdAndWorkshopIdAndDeletedAtIsNull(orderId, workshopId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commande introuvable"));
         return paymentRepository.findAllByWorkshopIdAndOrderIdOrderByPaidAtDesc(workshopId, orderId)
                 .stream()
@@ -44,7 +44,7 @@ public class PaymentService {
         UUID workshopId = TenantContext.requireWorkshopId();
         UUID userId = TenantContext.requireUserId();
 
-        Order order = orderRepository.findByIdAndWorkshopIdAndDeletedAtIsNull(orderId, workshopId)
+        Order order = orderRepository.findByIdAndWorkshopIdAndDeletedAtIsNullForUpdate(orderId, workshopId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Commande introuvable"));
 
         if (req.id() != null && paymentRepository.existsById(req.id())) {
