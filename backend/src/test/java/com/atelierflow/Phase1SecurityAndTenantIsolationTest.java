@@ -549,4 +549,34 @@ class Phase1SecurityAndTenantIsolationTest {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void disabledCollaboratorCannotRenewRefreshSession() throws Exception {
+        AuthResponse owner = registerWorkshop("Atelier Session Désactivée", "Awa Owner", "+22507000941");
+        CreateUserRequest collaboratorRequest = new CreateUserRequest(
+                "Couturière", "+22507000942", null, "tailor123", RoleCode.TAILOR, UiMode.SIMPLE
+        );
+        MvcResult created = mockMvc.perform(post("/api/v1/users")
+                        .header("Authorization", "Bearer " + owner.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(collaboratorRequest)))
+                .andExpect(status().isCreated()).andReturn();
+        java.util.UUID collaboratorId = java.util.UUID.fromString(
+                objectMapper.readTree(created.getResponse().getContentAsString()).get("id").asText());
+
+        MvcResult login = mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LoginRequest("+22507000942", "tailor123"))))
+                .andExpect(status().isOk()).andReturn();
+        AuthResponse collaborator = objectMapper.readValue(login.getResponse().getContentAsString(), AuthResponse.class);
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/v1/users/" + collaboratorId)
+                        .header("Authorization", "Bearer " + owner.accessToken()))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/api/v1/auth/refresh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(java.util.Map.of("refreshToken", collaborator.refreshToken()))))
+                .andExpect(status().isUnauthorized());
+    }
+
 }
