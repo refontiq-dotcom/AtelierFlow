@@ -37,6 +37,7 @@ public class UserController {
     }
 
     @PatchMapping("/self/workshop")
+    @PreAuthorize("hasAnyRole('OWNER', 'ADMIN')")
     public UserSummary updateMyWorkshop(@Valid @RequestBody UpdateWorkshopRequest req) {
         return userService.updateCurrentUserWorkshop(req);
     }
