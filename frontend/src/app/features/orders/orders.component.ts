@@ -38,6 +38,7 @@ import { PhotoUploadService } from '../../core/services/photo-upload.service';
       @if (showForm()) {
         <form class="af-card" (ngSubmit)="createOrder()">
           <h2>Nouvelle commande</h2>
+          @if (error()) { <div class="af-alert-error">{{ error() }}</div> }
           <div class="grid-2">
             <div class="af-field">
               <label>Client *</label>
@@ -193,6 +194,7 @@ export class OrdersComponent implements OnInit {
   customers = signal<Customer[]>([]);
   showForm = signal(false);
   createdOrder = signal(false);
+  error = signal<string | null>(null);
   createdOrderContext = signal<{ customerId: string; orderId: string } | null>(null);
   payingOrderId = signal<string | null>(null);
 
@@ -247,7 +249,12 @@ export class OrdersComponent implements OnInit {
   }
 
   async createOrder(): Promise<void> {
+    this.error.set(null);
     if (!this.customerId) return;
+    if ((this.initialDeposit ?? 0) > (this.agreedPrice ?? 0)) {
+      this.error.set('Renseignez un prix convenu au moins égal à l’acompte reçu.');
+      return;
+    }
     const photo = this.photoDataUrl();
 
     // Pas de PATCH /orders générique côté backend : la photo de référence
@@ -281,7 +288,8 @@ export class OrdersComponent implements OnInit {
         referencePhotoUrl,
         items: [{ garmentLabel: this.garmentLabel.trim() || 'Tenue sur mesure', quantity: 1, unitPrice: this.agreedPrice ?? 0 }]
       })
-      .subscribe((order) => {
+      .subscribe({
+        next: (order) => {
         this.createdOrderContext.set({ customerId: order.customerId, orderId: order.id });
         this.customerId = '';
         this.garmentLabel = '';
@@ -292,6 +300,8 @@ export class OrdersComponent implements OnInit {
         this.showForm.set(false);
         this.createdOrder.set(true);
         this.loadOrders();
+        },
+        error: (err) => this.error.set(err?.error?.error ?? 'Impossible d’enregistrer la commande. Vérifiez les informations.')
       });
   }
 
